@@ -1,0 +1,291 @@
+{
+  "fileName": "AL TAYER - Poject2",
+  "textStyles": [
+    {
+      "name": "Arabic Font/Bold/8",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 8,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/9",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 9,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/10",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 10,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/12",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 12,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/14",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 14,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/16",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 16,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/18",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 18,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/20",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 20,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/22",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 22,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/24",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 24,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/28",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 28,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/30",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 30,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Bold/32",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Bold",
+      "fontSize": 32,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/8",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 8,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/9",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 9,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/10",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 10,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/12",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 12,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/14",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 14,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/16",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 16,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/18",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 18,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/20",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 20,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/22",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 22,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/24",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 24,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/28",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 28,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/30",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 30,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    },
+    {
+      "name": "Arabic Font/Regular/32",
+      "fontFamily": "DIN Next LT W23",
+      "fontWeight": "Regular",
+      "fontSize": 32,
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "textCase": "ORIGINAL"
+    }
+  ]
+}

@@ -2,14 +2,7 @@ import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
-enum AppTextFieldState {
-  enabled,
-  filled,
-  focused,
-  success,
-  error,
-  disabled,
-}
+enum AppTextFieldState { enabled, filled, focused, success, error, disabled }
 
 class AppTextField extends StatefulWidget {
   const AppTextField({
@@ -287,15 +280,12 @@ class _AppTextFieldState extends State<AppTextField> {
                       ),
                       if (widget.showLeftIcon) ...[
                         const SizedBox(width: 8),
-                        IconTheme(
-                          data: IconThemeData(
-                            color: colors.textColor,
-                            size: 20,
-                          ),
-                          child:
-                              widget.leftIcon ??
-                              const Icon(Icons.person_outline),
-                        ),
+                        widget.leftIcon ??
+                            Icon(
+                              Icons.person_outline,
+                              color: colors.textColor,
+                              size: 20,
+                            ),
                       ],
                     ],
                   ),

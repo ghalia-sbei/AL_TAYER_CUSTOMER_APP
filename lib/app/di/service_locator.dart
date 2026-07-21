@@ -1,7 +1,13 @@
+import 'package:al_tayer_customer_app/core/constants/api_config.dart';
 import 'package:al_tayer_customer_app/core/network/dio_client.dart';
+import 'package:al_tayer_customer_app/core/services/device_info_service.dart';
+import 'package:al_tayer_customer_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:al_tayer_customer_app/features/auth/data/datasources/auth_remote_data_source.dart';
-import 'package:al_tayer_customer_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:al_tayer_customer_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:al_tayer_customer_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/auth/data/services/auth_session_service.dart';
+import 'package:al_tayer_customer_app/features/auth/data/services/forgot_password_session_service.dart';
+import 'package:al_tayer_customer_app/features/auth/data/services/sign_up_session_service.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/create_password/create_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password/forget_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password_otp/forget_password_otp_cubit.dart';
@@ -10,25 +16,150 @@ import 'package:al_tayer_customer_app/features/auth/presentation/view_models/otp
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/reset_password/reset_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up/sign_up_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up_profile/sign_up_profile_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/data/datasources/profile_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/profile/data/repositories/profile_repository.dart';
+import 'package:al_tayer_customer_app/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/profile/data/services/change_phone_session_service.dart';
+import 'package:al_tayer_customer_app/features/profile/data/services/customer_profile_service.dart';
+import 'package:al_tayer_customer_app/features/profile/data/services/set_email_session_service.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_password/change_password_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone/change_phone_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone_otp/change_phone_otp_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/personal_info/personal_info_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email/set_email_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email_otp/set_email_otp_cubit.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
 final getIt = GetIt.instance;
 
 Future<void> setupServiceLocator() async {
+  const secureStorage = FlutterSecureStorage();
+
   getIt
-    ..registerLazySingleton(DioClient.new)
+    ..registerLazySingleton<FlutterSecureStorage>(() => secureStorage)
+    ..registerLazySingleton<AuthLocalDataSource>(
+      () => AuthLocalDataSourceImpl(getIt<FlutterSecureStorage>()),
+    )
+    ..registerLazySingleton(
+      () => DeviceInfoService(getIt<FlutterSecureStorage>()),
+    )
+    ..registerLazySingleton(
+      () => AuthSessionService(getIt<AuthLocalDataSource>()),
+    )
+    ..registerLazySingleton(SignUpSessionService.new)
+    ..registerLazySingleton(ForgotPasswordSessionService.new)
+    ..registerLazySingleton(ChangePhoneSessionService.new)
+    ..registerLazySingleton(SetEmailSessionService.new)
+    ..registerLazySingleton(
+      () => DioClient(
+        localDataSource: getIt<AuthLocalDataSource>(),
+        authSessionService: getIt<AuthSessionService>(),
+        deviceInfoService: getIt<DeviceInfoService>(),
+        baseUrl: ApiConfig.baseUrl,
+      ),
+    )
     ..registerLazySingleton<AuthRemoteDataSource>(
       () => AuthRemoteDataSourceImpl(getIt<DioClient>()),
     )
-    ..registerLazySingleton<AuthRepository>(
-      () => AuthRepositoryImpl(getIt<AuthRemoteDataSource>()),
+    ..registerLazySingleton<ProfileRemoteDataSource>(
+      () => ProfileRemoteDataSourceImpl(getIt<DioClient>()),
     )
-    ..registerFactory(() => LoginCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => SignUpCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => OtpVerificationCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => SignUpProfileCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => CreatePasswordCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => ForgetPasswordCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => ForgetPasswordOtpCubit(getIt<AuthRepository>()))
-    ..registerFactory(() => ResetPasswordCubit(getIt<AuthRepository>()));
+    ..registerLazySingleton<ProfileRepository>(
+      () => ProfileRepositoryImpl(
+        getIt<ProfileRemoteDataSource>(),
+        getIt<AuthSessionService>(),
+      ),
+    )
+    ..registerLazySingleton(
+      () => CustomerProfileService(
+        getIt<ProfileRepository>(),
+      ),
+    )
+    ..registerLazySingleton<AuthRepository>(
+      () => AuthRepositoryImpl(
+        getIt<AuthRemoteDataSource>(),
+        getIt<AuthSessionService>(),
+        getIt<CustomerProfileService>(),
+      ),
+    )
+    ..registerFactory(
+      () => LoginCubit(
+        getIt<AuthRepository>(),
+        getIt<DeviceInfoService>(),
+      ),
+    )
+    ..registerFactory(
+      () => SignUpCubit(
+        getIt<AuthRepository>(),
+        getIt<SignUpSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => OtpVerificationCubit(
+        getIt<AuthRepository>(),
+        getIt<SignUpSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => SignUpProfileCubit(
+        getIt<AuthRepository>(),
+        getIt<SignUpSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => CreatePasswordCubit(
+        getIt<AuthRepository>(),
+        getIt<SignUpSessionService>(),
+        getIt<DeviceInfoService>(),
+      ),
+    )
+    ..registerFactory(
+      () => ForgetPasswordCubit(
+        getIt<AuthRepository>(),
+        getIt<ForgotPasswordSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => ForgetPasswordOtpCubit(
+        getIt<AuthRepository>(),
+        getIt<ForgotPasswordSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => ResetPasswordCubit(
+        getIt<AuthRepository>(),
+        getIt<ForgotPasswordSessionService>(),
+      ),
+    )
+    ..registerFactory(() => PersonalInfoCubit(getIt<ProfileRepository>()))
+    ..registerFactory(() => ChangePasswordCubit(getIt<ProfileRepository>()))
+    ..registerFactory(
+      () => ChangePhoneCubit(
+        getIt<ProfileRepository>(),
+        getIt<ChangePhoneSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => ChangePhoneOtpCubit(
+        getIt<ProfileRepository>(),
+        getIt<ChangePhoneSessionService>(),
+        getIt<AuthSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => SetEmailCubit(
+        getIt<ProfileRepository>(),
+        getIt<SetEmailSessionService>(),
+      ),
+    )
+    ..registerFactory(
+      () => SetEmailOtpCubit(
+        getIt<ProfileRepository>(),
+        getIt<SetEmailSessionService>(),
+        getIt<AuthSessionService>(),
+      ),
+    );
+
+  await getIt<AuthSessionService>().initialize();
 }

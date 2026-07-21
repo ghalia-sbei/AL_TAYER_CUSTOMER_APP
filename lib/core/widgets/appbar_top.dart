@@ -45,10 +45,6 @@ class AppBarTop extends StatelessWidget implements PreferredSizeWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: leading ?? const SizedBox.shrink(),
-                    ),
                     Center(
                       child:
                           titleWidget ??
@@ -58,6 +54,10 @@ class AppBarTop extends StatelessWidget implements PreferredSizeWidget {
                               color: AppColors.primary950,
                             ),
                           ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: leading ?? const SizedBox.shrink(),
                     ),
                     Align(
                       alignment: Alignment.centerRight,

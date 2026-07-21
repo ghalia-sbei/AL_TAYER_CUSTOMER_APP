@@ -3,6 +3,7 @@ import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/reset_password/reset_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/reset_password/reset_password_state.dart';
@@ -47,8 +48,16 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
         body: SafeArea(
           child: BlocConsumer<ResetPasswordCubit, ResetPasswordState>(
             listenWhen: (previous, current) =>
-                previous.status != current.status,
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
             listener: (context, state) {
+              if (state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
               if (state.status == ResetPasswordStatus.success) {
                 context.goNamed(RouteNames.login);
               }
@@ -92,16 +101,6 @@ class _ResetPasswordViewState extends State<ResetPasswordView> {
                     ),
                     const SizedBox(height: 16),
                     const PasswordInstructionsBox(),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 24),
                     AppButton(
                       text: 'تأكيد',

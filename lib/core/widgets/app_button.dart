@@ -28,6 +28,9 @@ class AppButton extends StatefulWidget {
     this.horizontalPadding,
     this.borderRadius,
     this.foregroundColor,
+    this.backgroundColor,
+    this.borderColor,
+    this.pressedBackgroundColor,
     this.textStyle,
   });
 
@@ -52,6 +55,9 @@ class AppButton extends StatefulWidget {
   final double? horizontalPadding;
   final double? borderRadius;
   final Color? foregroundColor;
+  final Color? backgroundColor;
+  final Color? borderColor;
+  final Color? pressedBackgroundColor;
   final TextStyle? textStyle;
 
   @override
@@ -116,6 +122,13 @@ class _AppButtonState extends State<AppButton> {
           : AppColors.gray200;
     }
 
+    if (widget.backgroundColor != null) {
+      if (_isPressedState && widget.pressedBackgroundColor != null) {
+        return widget.pressedBackgroundColor!;
+      }
+      return widget.backgroundColor!;
+    }
+
     switch (widget.type) {
       case AppButtonType.primary:
         return _isPressedState ? AppColors.primary700 : AppColors.primary500;
@@ -151,7 +164,9 @@ class _AppButtonState extends State<AppButton> {
     if (widget.type != AppButtonType.secondary) return null;
 
     return Border.all(
-      color: _isDisabled ? AppColors.gray200 : AppColors.primary500,
+      color:
+          widget.borderColor ??
+          (_isDisabled ? AppColors.gray200 : AppColors.primary500),
       width: 1,
     );
   }
@@ -225,9 +240,12 @@ class _AppButtonState extends State<AppButton> {
         (widget.textStyle ??
                 AppTextStyles.arabicBold14.copyWith(
                   fontSize: dimensions.fontSize,
-                  height: 1,
                 ))
-            .copyWith(color: _foregroundColor);
+            .copyWith(
+              color: _foregroundColor,
+              height: 1,
+              leadingDistribution: TextLeadingDistribution.even,
+            );
 
     final textWidget = widget.showText
         ? Text(
@@ -236,6 +254,10 @@ class _AppButtonState extends State<AppButton> {
             textDirection: TextDirection.rtl,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+            textHeightBehavior: const TextHeightBehavior(
+              applyHeightToFirstAscent: false,
+              applyHeightToLastDescent: false,
+            ),
             style: textStyle,
           )
         : const SizedBox.shrink();
@@ -270,6 +292,7 @@ class _AppButtonState extends State<AppButton> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: children,
       ),
     );

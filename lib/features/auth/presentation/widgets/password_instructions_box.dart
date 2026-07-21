@@ -1,4 +1,3 @@
-import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/text_box.dart';
 import 'package:flutter/material.dart';
@@ -24,27 +23,14 @@ class PasswordInstructionsBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppTextBox(
-      showInfoIcon: false,
+      type: AppTextBoxType.warning,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: AppColors.warning600,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  PasswordInstructions.title,
-                  style: AppTextStyles.arabicRegular14.copyWith(height: 1.6),
-                ),
-              ],
-            ),
+          Text(
+            PasswordInstructions.title,
+            textAlign: TextAlign.right,
+            style: AppTextStyles.arabicRegular14.copyWith(height: 1.6),
           ),
           const SizedBox(height: 4),
           ...PasswordInstructions.rules.map(

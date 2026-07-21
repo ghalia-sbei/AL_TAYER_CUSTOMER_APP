@@ -3,6 +3,7 @@ import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_text_field.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/login/login_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/login/login_state.dart';
@@ -48,8 +49,17 @@ class _LoginViewState extends State<LoginView> {
         body: SafeArea(
           child: BlocConsumer<LoginCubit, LoginState>(
             listenWhen: (previous, current) =>
-                previous.status != current.status,
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
             listener: (context, state) {
+              if (state.status == LoginStatus.failure &&
+                  state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.warning,
+                );
+              }
               if (state.status == LoginStatus.success) {
                 context.goNamed(RouteNames.home);
               }
@@ -102,16 +112,6 @@ class _LoginViewState extends State<LoginView> {
                         ),
                       ),
                     ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 24),
                     AppButton(
                       text: 'تسجيل الدخول',

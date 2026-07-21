@@ -4,6 +4,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_otp_field.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password_otp/forget_password_otp_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password_otp/forget_password_otp_state.dart';
@@ -28,7 +29,24 @@ class ForgetPasswordOtpView extends StatelessWidget {
         backgroundColor: AppColors.gray100,
         appBar: const AppBarLogoBack(),
         body: SafeArea(
-          child: BlocBuilder<ForgetPasswordOtpCubit, ForgetPasswordOtpState>(
+          child: BlocConsumer<ForgetPasswordOtpCubit, ForgetPasswordOtpState>(
+            listenWhen: (previous, current) =>
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
+              if (state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
+              if (state.status == ForgetPasswordOtpStatus.success) {
+                final cubit = context.read<ForgetPasswordOtpCubit>();
+                context.pushNamed(RouteNames.resetPassword);
+                cubit.resetStatus();
+              }
+            },
             builder: (context, state) {
               return SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -43,21 +61,12 @@ class ForgetPasswordOtpView extends StatelessWidget {
                     ),
                     const SizedBox(height: 32),
                     AppOtpField(
+                      key: ValueKey(state.otpResetVersion),
                       enabled: !state.isLoading,
                       onChanged: context
                           .read<ForgetPasswordOtpCubit>()
                           .otpChanged,
                     ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 40),
                     AppButton(
                       text: 'تحقق',
@@ -67,12 +76,9 @@ class ForgetPasswordOtpView extends StatelessWidget {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isLoading
                           ? null
-                          : () {
-                              context
-                                  .read<ForgetPasswordOtpCubit>()
-                                  .verifyOtp();
-                              context.pushNamed(RouteNames.resetPassword);
-                            },
+                          : () => context
+                              .read<ForgetPasswordOtpCubit>()
+                              .verifyOtp(),
                     ),
                     const SizedBox(height: 16),
                     Align(

@@ -19,7 +19,7 @@ class AppBarIcons {
   static const String mtn = 'assets/icons/appbar icons/mtn.svg';
   static const String menu = 'assets/icons/appbar icons/menu.svg';
   static const String notification =
-      'assets/icons/appbar icons/Notification.svg';
+      'assets/icons/appbar icons/notification.svg';
 }
 
 class AppBackIconButton extends StatelessWidget {
@@ -61,11 +61,13 @@ class AppBarIcon extends StatelessWidget {
     required this.assetPath,
     this.color = AppColors.primary500,
     this.size = 24,
+    this.colorize = true,
   });
 
   final String assetPath;
   final Color color;
   final double size;
+  final bool colorize;
 
   @override
   Widget build(BuildContext context) {
@@ -73,7 +75,41 @@ class AppBarIcon extends StatelessWidget {
       assetPath,
       width: size,
       height: size,
-      colorFilter: ColorFilter.mode(color, BlendMode.srcIn),
+      colorFilter: colorize ? ColorFilter.mode(color, BlendMode.srcIn) : null,
+    );
+  }
+}
+
+/// Title centered + back button (right in RTL).
+class AppBarTitleBack extends StatelessWidget implements PreferredSizeWidget {
+  const AppBarTitleBack({
+    super.key,
+    required this.title,
+    this.onBackPressed,
+    this.titleStyle,
+    this.height = 72,
+  });
+
+  final String title;
+  final VoidCallback? onBackPressed;
+  final TextStyle? titleStyle;
+  final double height;
+
+  @override
+  Size get preferredSize => Size.fromHeight(height);
+
+  @override
+  Widget build(BuildContext context) {
+    return AppBarTop(
+      height: height,
+      titleWidget: Text(
+        title,
+        textAlign: TextAlign.center,
+        style:
+            titleStyle ??
+            AppTextStyles.arabicBold18.copyWith(color: AppColors.primary800),
+      ),
+      trailing: AppBackIconButton(onPressed: onBackPressed),
     );
   }
 }
@@ -170,7 +206,11 @@ class AppBarOnboarding extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBarTop(
       height: 86,
-      titleWidget: Image.asset(AppAssets.logo, height: 65, fit: BoxFit.contain),
+      titleWidget: SvgPicture.asset(
+        AppAssets.horizlogo,
+        height: 45,
+        fit: BoxFit.contain,
+      ),
       leading: AppButton(
         text: 'تخطي',
         type: AppButtonType.tertiary,
@@ -197,7 +237,11 @@ class AppBarLogoBack extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBarTop(
       height: 86,
-      titleWidget: Image.asset(AppAssets.logo, height: 65, fit: BoxFit.contain),
+      titleWidget: SvgPicture.asset(
+        AppAssets.horizlogo,
+        height: 45,
+        fit: BoxFit.contain,
+      ),
       trailing: const AppBackIconButton(),
     );
   }
@@ -214,7 +258,11 @@ class AppBarLogoOnly extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBarTop(
       height: 86,
-      titleWidget: Image.asset(AppAssets.logo, height: 65, fit: BoxFit.contain),
+      titleWidget: SvgPicture.asset(
+        AppAssets.horizlogo,
+        height: 45,
+        fit: BoxFit.contain,
+      ),
     );
   }
 }
@@ -238,18 +286,41 @@ class AppBarMtnBack extends StatelessWidget implements PreferredSizeWidget {
 
 /// 7) Home: left icon + centered logo + right icon
 class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
-  const AppBarHome({super.key});
+  const AppBarHome({super.key, this.onMenuPressed, this.onNotificationPressed});
+
+  final VoidCallback? onMenuPressed;
+  final VoidCallback? onNotificationPressed;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => const Size.fromHeight(86);
 
   @override
   Widget build(BuildContext context) {
     return AppBarTop(
-      height: 56,
-      leading: const AppBarIcon(assetPath: AppBarIcons.notification, size: 22),
-      titleWidget: Image.asset(AppAssets.logo, height: 28, fit: BoxFit.contain),
-      trailing: const AppBarIcon(assetPath: AppBarIcons.menu, size: 22),
+      height: 86,
+      leading: GestureDetector(
+        onTap: onNotificationPressed,
+        behavior: HitTestBehavior.opaque,
+        child: const AppBarIcon(
+          assetPath: AppBarIcons.notification,
+          size: 24,
+          colorize: false,
+        ),
+      ),
+      titleWidget: SvgPicture.asset(
+        AppAssets.horizlogo,
+        height: 45,
+        fit: BoxFit.contain,
+      ),
+      trailing: GestureDetector(
+        onTap: onMenuPressed,
+        behavior: HitTestBehavior.opaque,
+        child: const AppBarIcon(
+          assetPath: AppBarIcons.menu,
+          size: 24,
+          colorize: false,
+        ),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_text_field.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up_profile/sign_up_profile_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up_profile/sign_up_profile_state.dart';
@@ -71,9 +72,9 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
       case ProfileImagePickStatus.permissionDenied:
         _showSnackBar(
           result.message!,
-          actionLabel: 'الإعدادات',
-          onAction: openAppSettings,
+          type: AppSnackbarType.warning,
         );
+        openAppSettings();
       case ProfileImagePickStatus.failure:
         _showSnackBar(result.message!);
     }
@@ -81,28 +82,9 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
 
   void _showSnackBar(
     String message, {
-    String? actionLabel,
-    VoidCallback? onAction,
+    AppSnackbarType type = AppSnackbarType.error,
   }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          message,
-          textAlign: TextAlign.right,
-          style: AppTextStyles.arabicRegular14.copyWith(
-            color: AppColors.white,
-          ),
-        ),
-        backgroundColor: AppColors.error500,
-        action: actionLabel == null
-            ? null
-            : SnackBarAction(
-                label: actionLabel,
-                textColor: AppColors.white,
-                onPressed: onAction ?? () {},
-              ),
-      ),
-    );
+    AppSnackbar.show(context, text: message, type: type);
   }
 
   @override
@@ -115,10 +97,18 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
         body: SafeArea(
           child: BlocConsumer<SignUpProfileCubit, SignUpProfileState>(
             listenWhen: (previous, current) =>
-                previous.status != current.status,
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
             listener: (context, state) {
+              if (state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
               if (state.status == SignUpProfileStatus.success) {
-                context.goNamed(RouteNames.home);
+                context.pushNamed(RouteNames.signUpPassword);
               }
             },
             builder: (context, state) {
@@ -191,16 +181,6 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
                           .read<SignUpProfileCubit>()
                           .inviteCodeChanged,
                     ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 24),
                     AppButton(
                       text: 'كمّل',
@@ -210,7 +190,9 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isLoading
                           ? null
-                          : () => context.pushNamed(RouteNames.signUpPassword),
+                          : () => context
+                              .read<SignUpProfileCubit>()
+                              .submitProfile(),
                     ),
                     const SizedBox(height: 24),
                   ],

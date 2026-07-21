@@ -1,5 +1,6 @@
 import 'package:al_tayer_customer_app/app/di/service_locator.dart';
 import 'package:al_tayer_customer_app/app/router/route_names.dart';
+import 'package:al_tayer_customer_app/features/auth/data/services/auth_session_service.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/create_password/create_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password/forget_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password_otp/forget_password_otp_cubit.dart';
@@ -16,16 +17,109 @@ import 'package:al_tayer_customer_app/features/auth/presentation/views/otp_verif
 import 'package:al_tayer_customer_app/features/auth/presentation/views/reset_password_view.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/views/sign_up_profile_view.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/views/sign_up_view.dart';
+import 'package:al_tayer_customer_app/features/home/presentation/views/home_view.dart';
 import 'package:al_tayer_customer_app/features/onboarding/presentation/views/onboarding_view.dart';
-import 'package:flutter/material.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/change_password_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/change_phone_number_otp_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/change_phone_number_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/personal_info_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/profile_create_password_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/profile_forget_password_otp_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/profile_forget_password_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/profile_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_otp_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_view.dart';
+import 'package:al_tayer_customer_app/features/home/presentation/views/vehicles_guide_view.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_password/change_password_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone/change_phone_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone_otp/change_phone_otp_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/personal_info/personal_info_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email/set_email_cubit.dart';
+import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email_otp/set_email_otp_cubit.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class AppRouter {
   AppRouter._();
 
+  static final AuthSessionService _authSession = getIt<AuthSessionService>();
+  static const bool _devStartFromHome = true;
+
+  static bool _isAuthRoute(String location) {
+    return location == RoutePaths.login ||
+        location == RoutePaths.signUp ||
+        location == RoutePaths.forgetPassword ||
+        location == RoutePaths.onboarding;
+  }
+
   static final GoRouter router = GoRouter(
-    initialLocation: RoutePaths.onboarding,
+    // Temporarily start from Home during development.
+    initialLocation: _devStartFromHome ? RoutePaths.home : RoutePaths.login,
+    refreshListenable: _authSession,
+    redirect: (context, state) {
+      final isAuthenticated = _authSession.isAuthenticated;
+      final location = state.matchedLocation;
+
+      if (_devStartFromHome) {
+        // While designing Home, don't force auth redirects.
+        return null;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.home) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profile) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profilePersonalInfo) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileChangePassword) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileForgetPassword) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated &&
+          location == RoutePaths.profileForgetPasswordOtp) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileCreatePassword) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileChangePhone) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileChangePhoneOtp) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileSetEmail) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.profileSetEmailOtp) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.vehiclesGuide) {
+        return RoutePaths.login;
+      }
+
+      if (isAuthenticated && _isAuthRoute(location)) {
+        return RoutePaths.home;
+      }
+
+      return null;
+    },
     routes: [
       GoRoute(
         path: RoutePaths.onboarding,
@@ -52,15 +146,13 @@ class AppRouter {
         path: RoutePaths.signUpOtp,
         name: RouteNames.signUpOtp,
         builder: (context, state) {
-          final countryCode = state.uri.queryParameters['countryCode'] ?? '+963';
+          final countryCode =
+              state.uri.queryParameters['countryCode'] ?? '+963';
           final phoneNumber = state.uri.queryParameters['phoneNumber'] ?? '';
 
           return BlocProvider(
             create: (_) => getIt<OtpVerificationCubit>()
-              ..initialize(
-                countryCode: countryCode,
-                phoneNumber: phoneNumber,
-              ),
+              ..initialize(countryCode: countryCode, phoneNumber: phoneNumber),
             child: const OtpVerificationView(),
           );
         },
@@ -93,15 +185,13 @@ class AppRouter {
         path: RoutePaths.forgetPasswordOtp,
         name: RouteNames.forgetPasswordOtp,
         builder: (context, state) {
-          final countryCode = state.uri.queryParameters['countryCode'] ?? '+963';
+          final countryCode =
+              state.uri.queryParameters['countryCode'] ?? '+963';
           final phoneNumber = state.uri.queryParameters['phoneNumber'] ?? '';
 
           return BlocProvider(
             create: (_) => getIt<ForgetPasswordOtpCubit>()
-              ..initialize(
-                countryCode: countryCode,
-                phoneNumber: phoneNumber,
-              ),
+              ..initialize(countryCode: countryCode, phoneNumber: phoneNumber),
             child: const ForgetPasswordOtpView(),
           );
         },
@@ -118,8 +208,102 @@ class AppRouter {
         path: RoutePaths.home,
         name: RouteNames.home,
         builder: (context, state) {
-          return const Placeholder();
+          return const HomeView();
         },
+      ),
+      GoRoute(
+        path: RoutePaths.profile,
+        name: RouteNames.profile,
+        builder: (context, state) => const ProfileView(),
+      ),
+      GoRoute(
+        path: RoutePaths.profilePersonalInfo,
+        name: RouteNames.profilePersonalInfo,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<PersonalInfoCubit>(),
+          child: const PersonalInfoView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileChangePassword,
+        name: RouteNames.profileChangePassword,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ChangePasswordCubit>(),
+          child: const ChangePasswordView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileForgetPassword,
+        name: RouteNames.profileForgetPassword,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ForgetPasswordCubit>(),
+          child: const ProfileForgetPasswordView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileForgetPasswordOtp,
+        name: RouteNames.profileForgetPasswordOtp,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ForgetPasswordOtpCubit>()
+            ..initialize(
+              countryCode: '+963',
+              phoneNumber: '',
+            ),
+          child: const ProfileForgetPasswordOtpView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileCreatePassword,
+        name: RouteNames.profileCreatePassword,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ResetPasswordCubit>(),
+          child: const ProfileCreatePasswordView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileChangePhone,
+        name: RouteNames.profileChangePhone,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ChangePhoneCubit>(),
+          child: const ChangePhoneNumberView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileChangePhoneOtp,
+        name: RouteNames.profileChangePhoneOtp,
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ChangePhoneOtpCubit>()..initialize(),
+          child: const ChangePhoneNumberOtpView(),
+        ),
+      ),
+      GoRoute(
+        path: RoutePaths.profileSetEmail,
+        name: RouteNames.profileSetEmail,
+        builder: (context, state) {
+          final isChange =
+              state.uri.queryParameters['isChange']?.toLowerCase() == 'true';
+          return BlocProvider(
+            create: (_) => getIt<SetEmailCubit>(),
+            child: SetEmailView(isChangeMode: isChange),
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.profileSetEmailOtp,
+        name: RouteNames.profileSetEmailOtp,
+        builder: (context, state) {
+          final isChange =
+              state.uri.queryParameters['isChange']?.toLowerCase() == 'true';
+          return BlocProvider(
+            create: (_) => getIt<SetEmailOtpCubit>()..initialize(),
+            child: SetEmailOtpView(isChangeMode: isChange),
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.vehiclesGuide,
+        name: RouteNames.vehiclesGuide,
+        builder: (context, state) => const VehiclesGuideView(),
       ),
     ],
   );

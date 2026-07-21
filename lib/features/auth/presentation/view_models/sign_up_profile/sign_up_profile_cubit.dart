@@ -1,13 +1,15 @@
+import 'package:al_tayer_customer_app/features/auth/data/models/requests/check_referral_code_request_model.dart';
 import 'package:al_tayer_customer_app/features/auth/data/repositories/auth_repository.dart';
+import 'package:al_tayer_customer_app/features/auth/data/services/sign_up_session_service.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up_profile/sign_up_profile_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 class SignUpProfileCubit extends Cubit<SignUpProfileState> {
-  SignUpProfileCubit(this._authRepository) : super(const SignUpProfileState());
+  SignUpProfileCubit(this._authRepository, this._signUpSessionService)
+    : super(const SignUpProfileState());
 
-  // Reserved for upcoming complete sign-up API integration.
-  // ignore: unused_field
   final AuthRepository _authRepository;
+  final SignUpSessionService _signUpSessionService;
 
   void firstNameChanged(String value) {
     emit(state.copyWith(firstName: value, clearError: true));
@@ -36,14 +38,46 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
   }
 
   Future<void> submitProfile() async {
-    // TODO: Call _authRepository.completeSignUp(
-    //   CompleteSignUpRequestModel(
-    //     firstName: state.firstName.trim(),
-    //     lastName: state.lastName.trim(),
-    //     email: state.email.trim(),
-    //     inviteCode: state.inviteCode.trim(),
-    //     profileImagePath: state.profileImagePath,
-    //   ),
-    // );
+    if (state.firstName.trim().isEmpty || state.lastName.trim().isEmpty) {
+      emit(
+        state.copyWith(
+          status: SignUpProfileStatus.failure,
+          errorMessage: 'يرجى إدخال الاسم الأول والأخير',
+        ),
+      );
+      return;
+    }
+
+    emit(
+      state.copyWith(status: SignUpProfileStatus.loading, clearError: true),
+    );
+
+    final referralCode = state.inviteCode.trim();
+    if (referralCode.isNotEmpty) {
+      final referralResult = await _authRepository.checkReferralCode(
+        CheckReferralCodeRequestModel(referralCode: referralCode),
+      );
+
+      final referralFailure = referralResult.fold((failure) => failure, (_) => null);
+      if (referralFailure != null) {
+        emit(
+          state.copyWith(
+            status: SignUpProfileStatus.failure,
+            errorMessage: referralFailure.message,
+          ),
+        );
+        return;
+      }
+    }
+
+    _signUpSessionService.saveProfile(
+      firstName: state.firstName.trim(),
+      lastName: state.lastName.trim(),
+      email: state.email.trim(),
+      referralCode: referralCode,
+      profileImagePath: state.profileImagePath,
+    );
+
+    emit(state.copyWith(status: SignUpProfileStatus.success));
   }
 }

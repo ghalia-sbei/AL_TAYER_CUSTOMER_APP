@@ -4,6 +4,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_otp_field.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/otp_verification/otp_verification_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/otp_verification/otp_verification_state.dart';
@@ -30,7 +31,22 @@ class OtpVerificationView extends StatelessWidget {
         backgroundColor: AppColors.gray100,
         appBar: const AppBarLogoBack(),
         body: SafeArea(
-          child: BlocBuilder<OtpVerificationCubit, OtpVerificationState>(
+          child: BlocConsumer<OtpVerificationCubit, OtpVerificationState>(
+            listenWhen: (previous, current) =>
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
+              if (state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
+              if (state.status == OtpVerificationStatus.success) {
+                context.pushNamed(nextRouteName ?? RouteNames.signUpProfile);
+              }
+            },
             builder: (context, state) {
               return SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -45,21 +61,12 @@ class OtpVerificationView extends StatelessWidget {
                     ),
                     const SizedBox(height: 32),
                     AppOtpField(
+                      key: ValueKey(state.otpResetVersion),
                       enabled: !state.isLoading,
                       onChanged: context
                           .read<OtpVerificationCubit>()
                           .otpChanged,
                     ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 40),
                     AppButton(
                       text: 'تحقّق',
@@ -69,12 +76,9 @@ class OtpVerificationView extends StatelessWidget {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isLoading
                           ? null
-                          : () {
-                              context.read<OtpVerificationCubit>().verifyOtp();
-                              context.pushNamed(
-                                nextRouteName ?? RouteNames.signUpProfile,
-                              );
-                            },
+                          : () => context
+                                .read<OtpVerificationCubit>()
+                                .verifyOtp(),
                     ),
                     const SizedBox(height: 16),
                     Align(

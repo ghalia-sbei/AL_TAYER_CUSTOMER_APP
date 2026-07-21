@@ -5,6 +5,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_phone_text_field.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password/forget_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/forget_password/forget_password_state.dart';
@@ -43,7 +44,31 @@ class _ForgetPasswordViewState extends State<ForgetPasswordView> {
         backgroundColor: AppColors.gray100,
         appBar: const AppBarLogoBack(),
         body: SafeArea(
-          child: BlocBuilder<ForgetPasswordCubit, ForgetPasswordState>(
+          child: BlocConsumer<ForgetPasswordCubit, ForgetPasswordState>(
+            listenWhen: (previous, current) =>
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
+            listener: (context, state) {
+              if (state.status == ForgetPasswordStatus.failure &&
+                  state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
+              if (state.status == ForgetPasswordStatus.success) {
+                final cubit = context.read<ForgetPasswordCubit>();
+                context.pushNamed(
+                  RouteNames.forgetPasswordOtp,
+                  queryParameters: {
+                    'countryCode': state.countryCode,
+                    'phoneNumber': cubit.fullPhoneNumber,
+                  },
+                );
+                cubit.resetStatus();
+              }
+            },
             builder: (context, state) {
               return SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -71,16 +96,6 @@ class _ForgetPasswordViewState extends State<ForgetPasswordView> {
                           .read<ForgetPasswordCubit>()
                           .phoneNumberChanged,
                     ),
-                    if (state.errorMessage != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        state.errorMessage!,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicRegular12.copyWith(
-                          color: AppColors.error500,
-                        ),
-                      ),
-                    ],
                     const SizedBox(height: 24),
                     AppButton(
                       text: 'كمّل',
@@ -90,18 +105,9 @@ class _ForgetPasswordViewState extends State<ForgetPasswordView> {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isLoading
                           ? null
-                          : () {
-                              context
-                                  .read<ForgetPasswordCubit>()
-                                  .submitPhone();
-                              context.pushNamed(
-                                RouteNames.forgetPasswordOtp,
-                                queryParameters: {
-                                  'countryCode': state.countryCode,
-                                  'phoneNumber': state.phoneNumber,
-                                },
-                              );
-                            },
+                          : () => context
+                              .read<ForgetPasswordCubit>()
+                              .submitPhone(),
                     ),
                     const SizedBox(height: 24),
                   ],

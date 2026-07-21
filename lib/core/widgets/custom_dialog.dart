@@ -14,6 +14,10 @@ class CustomDialog extends StatelessWidget {
     required this.secondaryButtonText,
     this.onPrimaryPressed,
     this.onSecondaryPressed,
+    this.secondaryButtonType = AppButtonType.secondary,
+    this.secondaryBackgroundColor,
+    this.secondaryForegroundColor,
+    this.secondaryBorderColor,
     this.textAlign = TextAlign.right,
     this.contentSpacing = 8,
   });
@@ -25,6 +29,10 @@ class CustomDialog extends StatelessWidget {
   final String secondaryButtonText;
   final VoidCallback? onPrimaryPressed;
   final VoidCallback? onSecondaryPressed;
+  final AppButtonType secondaryButtonType;
+  final Color? secondaryBackgroundColor;
+  final Color? secondaryForegroundColor;
+  final Color? secondaryBorderColor;
   final TextAlign textAlign;
   final double contentSpacing;
 
@@ -41,6 +49,10 @@ class CustomDialog extends StatelessWidget {
     required String secondaryButtonText,
     VoidCallback? onPrimaryPressed,
     VoidCallback? onSecondaryPressed,
+    AppButtonType secondaryButtonType = AppButtonType.secondary,
+    Color? secondaryBackgroundColor,
+    Color? secondaryForegroundColor,
+    Color? secondaryBorderColor,
     TextAlign textAlign = TextAlign.right,
     double contentSpacing = 8,
     bool barrierDismissible = true,
@@ -56,6 +68,10 @@ class CustomDialog extends StatelessWidget {
         secondaryButtonText: secondaryButtonText,
         onPrimaryPressed: onPrimaryPressed,
         onSecondaryPressed: onSecondaryPressed,
+        secondaryButtonType: secondaryButtonType,
+        secondaryBackgroundColor: secondaryBackgroundColor,
+        secondaryForegroundColor: secondaryForegroundColor,
+        secondaryBorderColor: secondaryBorderColor,
         textAlign: textAlign,
         contentSpacing: contentSpacing,
       ),
@@ -69,7 +85,7 @@ class CustomDialog extends StatelessWidget {
       child: Dialog(
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        backgroundColor: AppColors.gray100,
+        backgroundColor: AppColors.white,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
           child: Column(
@@ -94,7 +110,7 @@ class CustomDialog extends StatelessWidget {
                 SizedBox(height: contentSpacing),
                 content!,
               ],
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
               Row(
                 children: [
                   Expanded(
@@ -107,31 +123,30 @@ class CustomDialog extends StatelessWidget {
                       borderRadius: _buttonRadius,
                       horizontalPadding: _buttonHorizontalPadding,
                       textStyle: AppTextStyles.arabicBold16,
-                      onPressed: onPrimaryPressed == null
-                          ? null
-                          : () {
-                              Navigator.of(context).pop();
-                              onPrimaryPressed!();
-                            },
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onPrimaryPressed?.call();
+                      },
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppButton(
                       text: secondaryButtonText,
-                      type: AppButtonType.secondary,
+                      type: secondaryButtonType,
                       size: AppButtonSize.large,
                       isExpanded: true,
                       buttonHeight: _buttonHeight,
                       borderRadius: _buttonRadius,
                       horizontalPadding: _buttonHorizontalPadding,
                       textStyle: AppTextStyles.arabicBold16,
-                      onPressed: onSecondaryPressed == null
-                          ? null
-                          : () {
-                              Navigator.of(context).pop();
-                              onSecondaryPressed!();
-                            },
+                      backgroundColor: secondaryBackgroundColor,
+                      foregroundColor: secondaryForegroundColor,
+                      borderColor: secondaryBorderColor,
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        onSecondaryPressed?.call();
+                      },
                     ),
                   ),
                 ],

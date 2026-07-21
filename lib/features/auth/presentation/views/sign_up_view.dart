@@ -7,11 +7,13 @@ import 'package:al_tayer_customer_app/core/widgets/app_checkbox.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_phone_text_field.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_privacy_policy_dialog.dart';
+import 'package:al_tayer_customer_app/core/utils/phone_number_utils.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
+import 'package:al_tayer_customer_app/core/widgets/custom_dialog.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up/sign_up_cubit.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/view_models/sign_up/sign_up_state.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/widgets/auth_footer_link.dart';
-import 'package:al_tayer_customer_app/core/widgets/app_title_subtitle.dart';
-import 'package:al_tayer_customer_app/features/auth/presentation/widgets/confirm_phone_number_dialog.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -54,22 +56,34 @@ class _SignUpViewState extends State<SignUpView> {
   }
 
   void _openConfirmPhoneDialog(SignUpState state) {
-    ConfirmPhoneNumberDialog.show(
+    final cubit = context.read<SignUpCubit>();
+    if (!cubit.validateInputs()) {
+      return;
+    }
+
+    CustomDialog.show(
       context: context,
-      countryCode: state.countryCode,
-      phoneNumber: state.phoneNumber,
-      onConfirm: () {
-        context.pushNamed(
-          RouteNames.signUpOtp,
-          queryParameters: {
-            'countryCode': state.countryCode,
-            'phoneNumber': state.phoneNumber,
-          },
-        );
-      },
-      onEdit: () {
-        // TODO: Return focus to the phone field for editing.
-      },
+      title: 'هل هذا الرقم صحيح؟',
+      contentSpacing: 12,
+      content: Align(
+        alignment: Alignment.centerRight,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(
+            PhoneNumberUtils.formatForDisplay(
+              countryCode: state.countryCode,
+              phoneNumber: state.phoneNumber,
+            ),
+            textAlign: TextAlign.right,
+            style: AppTextStyles.arabicBold18.copyWith(
+              color: AppColors.primary500,
+            ),
+          ),
+        ),
+      ),
+      primaryButtonText: 'نعم',
+      secondaryButtonText: 'تعديل',
+      onPrimaryPressed: cubit.sendOtp,
     );
   }
 
@@ -83,10 +97,27 @@ class _SignUpViewState extends State<SignUpView> {
         body: SafeArea(
           child: BlocConsumer<SignUpCubit, SignUpState>(
             listenWhen: (previous, current) =>
-                previous.status != current.status,
+                previous.status != current.status ||
+                previous.errorMessage != current.errorMessage,
             listener: (context, state) {
+              if (state.status == SignUpStatus.failure &&
+                  state.errorMessage != null) {
+                AppSnackbar.show(
+                  context,
+                  text: state.errorMessage!,
+                  type: AppSnackbarType.error,
+                );
+              }
               if (state.status == SignUpStatus.success) {
-                context.goNamed(RouteNames.home);
+                final cubit = context.read<SignUpCubit>();
+                context.pushNamed(
+                  RouteNames.signUpOtp,
+                  queryParameters: {
+                    'countryCode': state.countryCode,
+                    'phoneNumber': cubit.fullPhoneNumber,
+                  },
+                );
+                cubit.resetStatus();
               }
             },
             builder: (context, state) {
@@ -152,16 +183,6 @@ class _SignUpViewState extends State<SignUpView> {
                               ),
                             ],
                           ),
-                          if (state.errorMessage != null) ...[
-                            const SizedBox(height: 12),
-                            Text(
-                              state.errorMessage!,
-                              textAlign: TextAlign.right,
-                              style: AppTextStyles.arabicRegular12.copyWith(
-                                color: AppColors.error500,
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 24),
                           AppButton(
                             text: 'إنشاء حساب',

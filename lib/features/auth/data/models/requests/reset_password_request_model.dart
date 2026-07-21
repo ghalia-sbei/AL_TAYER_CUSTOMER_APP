@@ -1,14 +1,17 @@
 class ResetPasswordRequestModel {
   const ResetPasswordRequestModel({
+    required this.resetToken,
     required this.password,
-    required this.confirmPassword,
+    required this.passwordConfirmation,
   });
 
+  final String resetToken;
   final String password;
-  final String confirmPassword;
+  final String passwordConfirmation;
 
   Map<String, dynamic> toJson() => {
+        'reset_token': resetToken,
         'password': password,
-        'confirm_password': confirmPassword,
+        'password_confirmation': passwordConfirmation,
       };
 }

@@ -16,39 +16,38 @@ class AppBarSegmentedTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: List.generate(labels.length, (index) {
-        final bool isSelected = selectedIndex == index;
-
-        return Expanded(
-          child: InkWell(
-            onTap: () => onChanged(index),
-            child: Container(
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                border: Border(
-                  top: const BorderSide(color: AppColors.gray100),
-                  bottom: BorderSide(
-                    color: isSelected
-                        ? AppColors.primary300
-                        : AppColors.gray100,
-                    width: isSelected ? 2 : 1,
-                  ),
-                  right: index == 0
-                      ? const BorderSide(color: AppColors.gray100)
-                      : BorderSide.none,
-                ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.gray200, width: 1)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < labels.length; index++) ...[
+            if (index > 0)
+              const ColoredBox(
+                color: AppColors.gray200,
+                child: SizedBox(width: 1),
               ),
-              child: Text(
-                labels[index],
-                style: AppTextStyles.arabicBold14.copyWith(
-                  color: isSelected ? AppColors.primary500 : AppColors.gray500,
+            Expanded(
+              child: InkWell(
+                onTap: () => onChanged(index),
+                child: Container(
+                  alignment: Alignment.center,
+                  child: Text(
+                    labels[index],
+                    style: AppTextStyles.arabicBold16.copyWith(
+                      color: selectedIndex == index
+                          ? AppColors.primary500
+                          : AppColors.gray400,
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      }),
+          ],
+        ],
+      ),
     );
   }
 }

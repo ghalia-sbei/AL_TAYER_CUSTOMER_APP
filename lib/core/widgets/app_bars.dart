@@ -2,6 +2,7 @@ import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_text_field.dart';
 import 'package:al_tayer_customer_app/core/widgets/appbar_segmented_tabs.dart';
 import 'package:al_tayer_customer_app/core/widgets/appbar_top.dart';
 import 'package:al_tayer_customer_app/core/widgets/special_arrow_icon.dart';
@@ -16,7 +17,6 @@ class AppBarIcons {
   static const String gallery = 'assets/icons/appbar icons/gallery.svg';
   static const String support = 'assets/icons/appbar icons/support.svg';
   static const String cancel = 'assets/icons/appbar icons/cancel.svg';
-  static const String mtn = 'assets/icons/appbar icons/mtn.svg';
   static const String menu = 'assets/icons/appbar icons/menu.svg';
   static const String notification =
       'assets/icons/appbar icons/notification.svg';
@@ -88,12 +88,14 @@ class AppBarTitleBack extends StatelessWidget implements PreferredSizeWidget {
     this.onBackPressed,
     this.titleStyle,
     this.height = 72,
+    this.backgroundColor = AppColors.gray100,
   });
 
   final String title;
   final VoidCallback? onBackPressed;
   final TextStyle? titleStyle;
   final double height;
+  final Color backgroundColor;
 
   @override
   Size get preferredSize => Size.fromHeight(height);
@@ -102,6 +104,7 @@ class AppBarTitleBack extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return AppBarTop(
       height: height,
+      backgroundColor: backgroundColor,
       titleWidget: Text(
         title,
         textAlign: TextAlign.center,
@@ -114,57 +117,123 @@ class AppBarTitleBack extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// 1) Title + left icon + back button (right)
+/// 1) Title + left icon + back/action button (right)
 class AppBarTitleIconBack extends StatelessWidget
     implements PreferredSizeWidget {
-  const AppBarTitleIconBack({super.key});
+  const AppBarTitleIconBack({
+    super.key,
+    required this.title,
+    required this.leadingAssetPath,
+    this.onLeadingPressed,
+    this.onBackPressed,
+    this.trailing,
+    this.leadingColorize = true,
+    this.backgroundColor = AppColors.gray100,
+    this.height = 56,
+    this.titleStyle,
+  });
+
+  final String title;
+  final String leadingAssetPath;
+  final VoidCallback? onLeadingPressed;
+  final VoidCallback? onBackPressed;
+  final Widget? trailing;
+  final bool leadingColorize;
+  final Color backgroundColor;
+  final double height;
+  final TextStyle? titleStyle;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
-    return const AppBarTop(
-      title: 'اسم الصفحة',
-      leading: AppBarIcon(assetPath: AppBarIcons.save),
-      trailing: AppBackIconButton(),
+    return AppBarTop(
+      height: height,
+      backgroundColor: backgroundColor,
+      titleWidget: Text(
+        title,
+        textAlign: TextAlign.center,
+        style:
+            titleStyle ??
+            AppTextStyles.arabicBold18.copyWith(color: AppColors.primary800),
+      ),
+      leading: InkWell(
+        onTap: onLeadingPressed,
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: 48,
+          height: 48,
+          child: Center(
+            child: AppBarIcon(
+              assetPath: leadingAssetPath,
+              colorize: leadingColorize,
+              size: 24,
+            ),
+          ),
+        ),
+      ),
+      trailing: trailing ?? AppBackIconButton(onPressed: onBackPressed),
     );
   }
 }
 
 /// 2) Search bar + back button (right)
 class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
-  const AppBarSearchBack({super.key});
+  const AppBarSearchBack({
+    super.key,
+    this.controller,
+    this.hintText = 'نقطة التعبئة',
+    this.onBackPressed,
+    this.onChanged,
+    this.height = 56,
+  });
+
+  final TextEditingController? controller;
+  final String hintText;
+  final VoidCallback? onBackPressed;
+  final ValueChanged<String>? onChanged;
+  final double height;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56);
+  Size get preferredSize => Size.fromHeight(height);
 
   @override
   Widget build(BuildContext context) {
-    return AppBarTop(
-      titleWidget: Container(
-        height: 36,
-        decoration: BoxDecoration(
-          color: AppColors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.gray200),
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        child: Row(
-          children: const [
-            Expanded(
-              child: Text(
-                'نقطة التعبئة',
-                textAlign: TextAlign.right,
-                style: TextStyle(color: AppColors.gray400),
-              ),
+    return Material(
+      color: AppColors.gray100,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: height,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              textDirection: TextDirection.rtl,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                AppBackIconButton(onPressed: onBackPressed),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: AppTextField(
+                    controller: controller,
+                    onChanged: onChanged,
+                    showLabel: false,
+                    showSupportingText: false,
+                    showRightIcon: true,
+                    hintText: hintText,
+                    width: double.infinity,
+                    rightIcon: const AppBarIcon(
+                      assetPath: AppAssets.searchIcon,
+                      size: 20,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            SizedBox(width: 8),
-            AppBarIcon(assetPath: AppBarIcons.map, size: 20),
-          ],
+          ),
         ),
       ),
-      trailing: const AppBackIconButton(),
     );
   }
 }
@@ -172,22 +241,61 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
 /// 3) Title + tabs + back button (right)
 class AppBarTitleTabsBack extends StatelessWidget
     implements PreferredSizeWidget {
-  const AppBarTitleTabsBack({super.key});
+  const AppBarTitleTabsBack({
+    super.key,
+    required this.title,
+    required this.labels,
+    required this.selectedIndex,
+    required this.onChanged,
+    this.onBackPressed,
+    this.backgroundColor = AppColors.gray100,
+    this.height = 56,
+    this.bottomHeight = 44,
+    this.titleStyle,
+  });
+
+  static const double _tabsTopGap = 8;
+
+  final String title;
+  final List<String> labels;
+  final int selectedIndex;
+  final ValueChanged<int> onChanged;
+  final VoidCallback? onBackPressed;
+  final Color backgroundColor;
+  final double height;
+  final double bottomHeight;
+  final TextStyle? titleStyle;
 
   @override
-  Size get preferredSize => const Size.fromHeight(56 + 44);
+  Size get preferredSize =>
+      Size.fromHeight(height + _tabsTopGap + bottomHeight);
 
   @override
   Widget build(BuildContext context) {
     return AppBarTop(
-      height: 56,
-      title: 'اسم الصفحة',
-      trailing: const AppBackIconButton(),
-      bottomHeight: 44,
-      bottom: AppBarSegmentedTabs(
-        selectedIndex: 1,
-        labels: const ['تاب 1', 'تاب 2'],
-        onChanged: (_) {},
+      height: height,
+      backgroundColor: backgroundColor,
+      titleWidget: Text(
+        title,
+        textAlign: TextAlign.center,
+        style:
+            titleStyle ??
+            AppTextStyles.arabicBold18.copyWith(color: AppColors.primary800),
+      ),
+      trailing: AppBackIconButton(onPressed: onBackPressed),
+      bottomHeight: _tabsTopGap + bottomHeight,
+      bottom: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: _tabsTopGap),
+          Expanded(
+            child: AppBarSegmentedTabs(
+              selectedIndex: selectedIndex,
+              labels: labels,
+              onChanged: onChanged,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -269,17 +377,29 @@ class AppBarLogoOnly extends StatelessWidget implements PreferredSizeWidget {
 
 /// 6) MTN icon centered + back button (right)
 class AppBarMtnBack extends StatelessWidget implements PreferredSizeWidget {
-  const AppBarMtnBack({super.key});
+  const AppBarMtnBack({
+    super.key,
+    this.onBackPressed,
+    this.backgroundColor = AppColors.gray50,
+  });
+
+  final VoidCallback? onBackPressed;
+  final Color backgroundColor;
 
   @override
   Size get preferredSize => const Size.fromHeight(86);
 
   @override
   Widget build(BuildContext context) {
-    return const AppBarTop(
+    return AppBarTop(
       height: 86,
-      titleWidget: AppBarIcon(assetPath: AppBarIcons.mtn, size: 56),
-      trailing: AppBackIconButton(),
+      backgroundColor: backgroundColor,
+      titleWidget: AppBarIcon(
+        assetPath: AppAssets.mtnIcon,
+        size: 80,
+        colorize: false,
+      ),
+      trailing: AppBackIconButton(onPressed: onBackPressed),
     );
   }
 }

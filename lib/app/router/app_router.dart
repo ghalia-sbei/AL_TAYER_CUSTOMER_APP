@@ -30,6 +30,20 @@ import 'package:al_tayer_customer_app/features/profile/presentation/views/profil
 import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_otp_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_view.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/views/vehicles_guide_view.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/views/add_location_view.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/views/my_locations_view.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/models/mtn_cash_pay_args.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_otp_view.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_pay_view.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/views/my_wallet_view.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/views/top_up_view.dart';
+import 'package:al_tayer_customer_app/features/coupons/presentation/views/my_coupons_view.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/views/my_favorite_drivers_view.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/views/driver_details_view.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/models/driver_details_args.dart';
+import 'package:al_tayer_customer_app/features/referral/presentation/views/referral_code_view.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/views/notifications_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_password/change_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone/change_phone_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone_otp/change_phone_otp_cubit.dart';
@@ -111,6 +125,45 @@ class AppRouter {
       }
 
       if (!isAuthenticated && location == RoutePaths.vehiclesGuide) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.myLocations) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.addLocation) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.myWallet) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.walletTopUp) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.walletMtnCashPay) {
+        return RoutePaths.login;
+      }
+
+      if (!isAuthenticated && location == RoutePaths.walletMtnCashOtp) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.myCoupons) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.myFavoriteDrivers) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.driverDetails) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.referralCode) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.notifications) {
         return RoutePaths.login;
       }
 
@@ -304,6 +357,81 @@ class AppRouter {
         path: RoutePaths.vehiclesGuide,
         name: RouteNames.vehiclesGuide,
         builder: (context, state) => const VehiclesGuideView(),
+      ),
+      GoRoute(
+        path: RoutePaths.myLocations,
+        name: RouteNames.myLocations,
+        builder: (context, state) => const MyLocationsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.addLocation,
+        name: RouteNames.addLocation,
+        builder: (context, state) {
+          final args = state.extra is LocationFormArgs
+              ? state.extra! as LocationFormArgs
+              : const LocationFormArgs();
+          return AddLocationView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.myWallet,
+        name: RouteNames.myWallet,
+        builder: (context, state) => const MyWalletView(),
+      ),
+      GoRoute(
+        path: RoutePaths.walletTopUp,
+        name: RouteNames.walletTopUp,
+        builder: (context, state) => const TopUpView(),
+      ),
+      GoRoute(
+        path: RoutePaths.walletMtnCashPay,
+        name: RouteNames.walletMtnCashPay,
+        builder: (context, state) {
+          final args = state.extra is MtnCashPayArgs
+              ? state.extra! as MtnCashPayArgs
+              : const MtnCashPayArgs(amount: 0);
+          return MtnCashPayView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.walletMtnCashOtp,
+        name: RouteNames.walletMtnCashOtp,
+        builder: (context, state) {
+          final args = state.extra is MtnCashPayArgs
+              ? state.extra! as MtnCashPayArgs
+              : const MtnCashPayArgs(amount: 0);
+          return MtnCashOtpView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.myCoupons,
+        name: RouteNames.myCoupons,
+        builder: (context, state) => const MyCouponsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.myFavoriteDrivers,
+        name: RouteNames.myFavoriteDrivers,
+        builder: (context, state) => const MyFavoriteDriversView(),
+      ),
+      GoRoute(
+        path: RoutePaths.driverDetails,
+        name: RouteNames.driverDetails,
+        builder: (context, state) {
+          final args = state.extra is DriverDetailsArgs
+              ? state.extra! as DriverDetailsArgs
+              : const DriverDetailsArgs(name: 'أحمد الهلالي');
+          return DriverDetailsView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.referralCode,
+        name: RouteNames.referralCode,
+        builder: (context, state) => const ReferralCodeView(),
+      ),
+      GoRoute(
+        path: RoutePaths.notifications,
+        name: RouteNames.notifications,
+        builder: (context, state) => const NotificationsView(),
       ),
     ],
   );

@@ -1,0 +1,190 @@
+import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
+import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
+import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
+enum NotificationCardType { notification, promotion }
+
+class NotificationCard extends StatelessWidget {
+  const NotificationCard({
+    super.key,
+    required this.type,
+    required this.title,
+    required this.subtitle,
+    required this.dateLabel,
+    this.discountRateLabel,
+    this.discountCode,
+    this.onCopyCode,
+    this.onTap,
+  });
+
+  final NotificationCardType type;
+  final String title;
+  final String subtitle;
+  final String dateLabel;
+  final String? discountRateLabel;
+  final String? discountCode;
+  final VoidCallback? onCopyCode;
+  final VoidCallback? onTap;
+
+  bool get _isPromotion => type == NotificationCardType.promotion;
+
+  String get _iconAsset => _isPromotion
+      ? AppAssets.notificationCardPromotionIcon
+      : AppAssets.notificationCardNotificationIcon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.gray50,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: _isPromotion ? _buildPromotion() : _buildNotification(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNotification() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: SvgPicture.asset(_iconAsset, width: 24, height: 24),
+        ),
+        const SizedBox(width: 5),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      title,
+                      style: AppTextStyles.arabicBold14.copyWith(
+                        color: AppColors.gray950,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    dateLabel,
+                    style: AppTextStyles.arabicRegular10.copyWith(
+                      color: AppColors.accent500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                subtitle,
+                style: AppTextStyles.arabicRegular10.copyWith(
+                  color: AppColors.gray500,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPromotion() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: SvgPicture.asset(_iconAsset, width: 24, height: 24),
+            ),
+            const SizedBox(width: 5),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    title,
+                    style: AppTextStyles.arabicBold14.copyWith(
+                      color: AppColors.gray950,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: AppTextStyles.arabicRegular10.copyWith(
+                      color: AppColors.gray500,
+                      height: 1.4,
+                    ),
+                  ),
+                  if (discountRateLabel != null) ...[
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 150,
+                          child: Text(
+                            discountRateLabel!,
+                            textAlign: TextAlign.start,
+                            style: AppTextStyles.arabicRegular10.copyWith(
+                              color: AppColors.accent500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          dateLabel,
+                          style: AppTextStyles.arabicRegular10.copyWith(
+                            color: AppColors.accent500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Row(
+          children: [
+            if (discountCode != null)
+              Expanded(
+                child: Text(
+                  'كود الخصم: $discountCode',
+                  style: AppTextStyles.arabicBold12.copyWith(
+                    color: AppColors.primary500,
+                  ),
+                ),
+              )
+            else
+              const Spacer(),
+            AppButton(
+              text: 'نسخ الكود',
+              textStyle: AppTextStyles.arabicBold14,
+              type: AppButtonType.secondary,
+              size: AppButtonSize.small,
+              showIcon: true,
+              iconPosition: AppButtonIconPosition.left,
+              icon: SvgPicture.asset(AppAssets.copyIcon, width: 10, height: 10),
+              onPressed: onCopyCode,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}

@@ -17,10 +17,12 @@ class AppTextField extends StatefulWidget {
     this.showLabel = true,
     this.showSupportingText = true,
     this.showLeftIcon = false,
+    this.showRightIcon = false,
     this.label = 'عنوان كحقل',
     this.hintText = 'عنوان كحقل',
     this.supportingText = 'عنوان كحقل',
     this.leftIcon,
+    this.rightIcon,
     this.keyboardType,
     this.obscureText = false,
     this.textInputAction,
@@ -40,11 +42,13 @@ class AppTextField extends StatefulWidget {
   final bool showLabel;
   final bool showSupportingText;
   final bool showLeftIcon;
+  final bool showRightIcon;
 
   final String label;
   final String hintText;
   final String supportingText;
   final Widget? leftIcon;
+  final Widget? rightIcon;
 
   final TextInputType? keyboardType;
   final bool obscureText;
@@ -211,6 +215,7 @@ class _AppTextFieldState extends State<AppTextField> {
       child: SizedBox(
         width: widget.width,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (widget.showLabel) ...[
@@ -243,6 +248,15 @@ class _AppTextFieldState extends State<AppTextField> {
                   ),
                   child: Row(
                     children: [
+                      if (widget.showRightIcon) ...[
+                        widget.rightIcon ??
+                            Icon(
+                              Icons.search_rounded,
+                              color: colors.textColor,
+                              size: 20,
+                            ),
+                        const SizedBox(width: 8),
+                      ],
                       Expanded(
                         child: TextField(
                           controller: _controller,

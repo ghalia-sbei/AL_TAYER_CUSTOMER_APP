@@ -88,7 +88,20 @@ flutter:
     - assets/icons/snackbar icons/
     - assets/icons/profile settings card icons/
     - assets/icons/button icons/add.svg
+    - assets/icons/button icons/qr.svg
+    - assets/icons/button icons/share.svg
+    - assets/icons/button icons/copy.svg
+    - assets/icons/referral icons/
+    - assets/icons/notification card icons/
     - assets/icons/time sheet icons/
+    - assets/icons/location card icons/
+    - assets/icons/empty icons/
+    - assets/icons/fab icons/
+    - assets/icons/transaction card icons/
+    - assets/icons/checkbox statement icons/
+    - assets/icons/coupon card icons/
+    - assets/splash background.svg
+    - assets/splash background.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

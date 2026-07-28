@@ -173,6 +173,32 @@ class _HomeViewState extends State<HomeView> {
           elevation: 0,
           child: SideBar(
             onAccountTap: _openProfile,
+            onTabSelected: (index) {
+              if (index == 0) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.myWallet);
+                return;
+              }
+              if (index == 2) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.myLocations);
+                return;
+              }
+              if (index == 3) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.myFavoriteDrivers);
+                return;
+              }
+              if (index == 4) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.myCoupons);
+                return;
+              }
+              if (index == 5) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.referralCode);
+              }
+            },
             onLogoutFromThisDevice: () => _handleLogout(logoutAll: false),
             onLogoutFromAllDevices: () => _handleLogout(logoutAll: true),
           ),
@@ -184,6 +210,8 @@ class _HomeViewState extends State<HomeView> {
         },
         appBar: AppBarHome(
           onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
+          onNotificationPressed: () =>
+              context.pushNamed(RouteNames.notifications),
         ),
         body: SafeArea(
           child: SingleChildScrollView(

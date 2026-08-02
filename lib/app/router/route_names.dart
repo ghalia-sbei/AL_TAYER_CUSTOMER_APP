@@ -33,6 +33,22 @@ class RouteNames {
   static const String driverDetails = 'driverDetails';
   static const String referralCode = 'referralCode';
   static const String notifications = 'notifications';
+  static const String myOrders = 'myOrders';
+  static const String orderDetails = 'orderDetails';
+  static const String settings = 'settings';
+  static const String supportCenter = 'supportCenter';
+  static const String termsOfUse = 'termsOfUse';
+  static const String faqs = 'faqs';
+  static const String selectLocation = 'selectLocation';
+  static const String moreDetails = 'moreDetails';
+  static const String deliveryItemDetails = 'deliveryItemDetails';
+  static const String driverNotes = 'driverNotes';
+  static const String addCoupon = 'addCoupon';
+  static const String reviewOrder = 'reviewOrder';
+  static const String receivedOrder = 'receivedOrder';
+  static const String trackingOrder = 'trackingOrder';
+  static const String rateDriver = 'rateDriver';
+  static const String editOrder = 'editOrder';
 }
 
 class RoutePaths {
@@ -71,4 +87,21 @@ class RoutePaths {
   static const String driverDetails = '/favorite-drivers/details';
   static const String referralCode = '/referral';
   static const String notifications = '/notifications';
+  static const String myOrders = '/orders';
+  static const String orderDetails = '/orders/details';
+  static const String settings = '/settings';
+  static const String supportCenter = '/settings/support';
+  static const String termsOfUse = '/settings/terms';
+  static const String faqs = '/settings/faqs';
+  static const String selectLocation = '/locations/select';
+  static const String moreDetails = '/place-order/more-details';
+  static const String deliveryItemDetails =
+      '/place-order/delivery-item-details';
+  static const String driverNotes = '/place-order/driver-notes';
+  static const String addCoupon = '/place-order/add-coupon';
+  static const String reviewOrder = '/place-order/review';
+  static const String receivedOrder = '/place-order/received';
+  static const String trackingOrder = '/tracking-order';
+  static const String rateDriver = '/tracking-order/rate-driver';
+  static const String editOrder = '/tracking-order/edit-order';
 }

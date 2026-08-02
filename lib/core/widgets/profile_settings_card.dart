@@ -50,8 +50,9 @@ class ProfileSettingsCard extends StatelessWidget {
         color: isWarning ? AppColors.warning50 : AppColors.white,
         borderRadius: BorderRadius.circular(_radius),
         child: InkWell(
-          onTap:
-              trailing == ProfileSettingsCardTrailing.withToggle ? null : onTap,
+          onTap: trailing == ProfileSettingsCardTrailing.withToggle
+              ? null
+              : onTap,
           borderRadius: BorderRadius.circular(_radius),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -82,7 +83,7 @@ class ProfileSettingsCard extends StatelessWidget {
                         textAlign: TextAlign.right,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.arabicBold14.copyWith(
+                        style: AppTextStyles.arabicBold16.copyWith(
                           color: AppColors.gray950,
                         ),
                       ),
@@ -116,15 +117,9 @@ class ProfileSettingsCard extends StatelessWidget {
   Widget _buildTrailing() {
     switch (trailing) {
       case ProfileSettingsCardTrailing.arrow:
-        return const SpecialArrowIcon(
-          color: AppColors.primary500,
-          size: 14,
-        );
+        return const SpecialArrowIcon(color: AppColors.primary500, size: 14);
       case ProfileSettingsCardTrailing.withToggle:
-        return AppToggle(
-          state: toggleState,
-          onChanged: onToggleChanged,
-        );
+        return AppToggle(state: toggleState, onChanged: onToggleChanged);
       case ProfileSettingsCardTrailing.add:
         return SvgPicture.asset(
           AppAssets.profileSettingsAddIcon,

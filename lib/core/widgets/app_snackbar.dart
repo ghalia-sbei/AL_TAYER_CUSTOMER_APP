@@ -13,6 +13,7 @@ class AppSnackbar extends StatelessWidget {
     required this.text,
     this.type = AppSnackbarType.error,
     this.showIcon = true,
+    this.showDismiss = true,
     this.subtitle,
     this.showSubtitle = false,
     this.onDismiss,
@@ -21,6 +22,7 @@ class AppSnackbar extends StatelessWidget {
   final String text;
   final AppSnackbarType type;
   final bool showIcon;
+  final bool showDismiss;
   final String? subtitle;
   final bool showSubtitle;
   final VoidCallback? onDismiss;
@@ -98,17 +100,13 @@ class AppSnackbar extends StatelessWidget {
         border: Border.all(color: style.borderColor),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         child: Row(
           textDirection: TextDirection.rtl,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             if (showIcon) ...[
-              SvgPicture.asset(
-                style.iconAsset,
-                width: 20,
-                height: 20,
-              ),
+              SvgPicture.asset(style.iconAsset, width: 20, height: 20),
               const SizedBox(width: 10),
             ],
             Expanded(
@@ -119,11 +117,13 @@ class AppSnackbar extends StatelessWidget {
                   Text(
                     text,
                     textAlign: TextAlign.right,
-                    style: AppTextStyles.arabicBold14.copyWith(
+                    style: AppTextStyles.arabicRegular12.copyWith(
                       color: style.foregroundColor,
                     ),
                   ),
-                  if (showSubtitle && subtitle != null && subtitle!.isNotEmpty) ...[
+                  if (showSubtitle &&
+                      subtitle != null &&
+                      subtitle!.isNotEmpty) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
@@ -136,19 +136,21 @@ class AppSnackbar extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              onTap: onDismiss,
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Icon(
-                  Icons.chevron_left,
-                  size: 20,
-                  color: style.foregroundColor,
+            if (showDismiss) ...[
+              const SizedBox(width: 8),
+              GestureDetector(
+                onTap: onDismiss,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.chevron_left,
+                    size: 20,
+                    color: style.foregroundColor,
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
         ),
       ),
@@ -159,7 +161,7 @@ class AppSnackbar extends StatelessWidget {
     return switch (type) {
       AppSnackbarType.defaultType => const _AppSnackbarStyle(
         backgroundColor: AppColors.primary50,
-        borderColor: AppColors.primary300,
+        borderColor: AppColors.primary500,
         foregroundColor: AppColors.primary700,
         iconAsset: AppAssets.snackbarDefaultIcon,
       ),

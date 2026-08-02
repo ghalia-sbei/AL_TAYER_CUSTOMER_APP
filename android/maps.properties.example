@@ -1,0 +1,6 @@
+# Google Maps SDK key for Android (do not commit maps.properties).
+# Copy this file to maps.properties and paste your key:
+#   copy maps.properties.example maps.properties
+#
+# Flutter may overwrite local.properties, so keep the key here instead.
+MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY_HERE

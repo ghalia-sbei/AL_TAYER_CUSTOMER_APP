@@ -21,12 +21,16 @@ class AppTextField extends StatefulWidget {
     this.label = 'عنوان كحقل',
     this.hintText = 'عنوان كحقل',
     this.supportingText = 'عنوان كحقل',
+    this.supportingTextAlign = TextAlign.right,
     this.leftIcon,
     this.rightIcon,
     this.keyboardType,
     this.obscureText = false,
     this.textInputAction,
     this.width = 370,
+    this.minLines,
+    this.maxLines = 1,
+    this.textColor,
   });
 
   /// Use for preview/testing. When null, state is derived from focus and text.
@@ -47,6 +51,7 @@ class AppTextField extends StatefulWidget {
   final String label;
   final String hintText;
   final String supportingText;
+  final TextAlign supportingTextAlign;
   final Widget? leftIcon;
   final Widget? rightIcon;
 
@@ -54,6 +59,11 @@ class AppTextField extends StatefulWidget {
   final bool obscureText;
   final TextInputAction? textInputAction;
   final double width;
+  final int? minLines;
+  final int maxLines;
+
+  /// When set, overrides the state-derived input text color.
+  final Color? textColor;
 
   static const double _height = 48;
   static const double _radius = 12;
@@ -205,10 +215,51 @@ class _AppTextFieldState extends State<AppTextField> {
     }
   }
 
+  bool get _isMultiline =>
+      widget.maxLines > 1 || (widget.minLines != null && widget.minLines! > 1);
+
   @override
   Widget build(BuildContext context) {
     final colors = _colors;
     final isDisabled = _resolvedState == AppTextFieldState.disabled;
+
+    final textField = TextField(
+      controller: _controller,
+      focusNode: _focusNode,
+      enabled: !isDisabled,
+      readOnly: widget.readOnly,
+      onChanged: widget.onChanged,
+      onSubmitted: widget.onSubmitted,
+      keyboardType: widget.keyboardType ??
+          (_isMultiline ? TextInputType.multiline : null),
+      obscureText: widget.obscureText,
+      textInputAction: widget.textInputAction ??
+          (_isMultiline ? TextInputAction.newline : null),
+      textAlign: TextAlign.right,
+      textDirection: TextDirection.rtl,
+      minLines: widget.minLines,
+      maxLines: widget.maxLines,
+      style: AppTextStyles.arabicRegular14.copyWith(
+        color: widget.textColor ?? colors.textColor,
+        height: 1.2,
+      ),
+      cursorColor: AppColors.primary500,
+      decoration: InputDecoration(
+        isDense: true,
+        border: InputBorder.none,
+        enabledBorder: InputBorder.none,
+        focusedBorder: InputBorder.none,
+        disabledBorder: InputBorder.none,
+        errorBorder: InputBorder.none,
+        focusedErrorBorder: InputBorder.none,
+        contentPadding: EdgeInsets.zero,
+        hintText: widget.hintText,
+        hintStyle: AppTextStyles.arabicRegular14.copyWith(
+          color: AppColors.gray400,
+          height: 1.2,
+        ),
+      ),
+    );
 
     return Directionality(
       textDirection: TextDirection.rtl,
@@ -239,78 +290,52 @@ class _AppTextFieldState extends State<AppTextField> {
                       )
                     : null,
               ),
-              child: SizedBox(
-                height: AppTextField._height,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTextField._paddingHorizontal,
-                    vertical: AppTextField._paddingVertical,
-                  ),
-                  child: Row(
-                    children: [
-                      if (widget.showRightIcon) ...[
-                        widget.rightIcon ??
-                            Icon(
-                              Icons.search_rounded,
-                              color: colors.textColor,
-                              size: 20,
-                            ),
-                        const SizedBox(width: 8),
-                      ],
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          focusNode: _focusNode,
-                          enabled: !isDisabled,
-                          readOnly: widget.readOnly,
-                          onChanged: widget.onChanged,
-                          onSubmitted: widget.onSubmitted,
-                          keyboardType: widget.keyboardType,
-                          obscureText: widget.obscureText,
-                          textInputAction: widget.textInputAction,
-                          textAlign: TextAlign.right,
-                          textDirection: TextDirection.rtl,
-                          style: AppTextStyles.arabicRegular14.copyWith(
-                            color: colors.textColor,
-                            height: 1.2,
-                          ),
-                          cursorColor: AppColors.primary500,
-                          decoration: InputDecoration(
-                            isDense: true,
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                            contentPadding: EdgeInsets.zero,
-                            hintText: widget.hintText,
-                            hintStyle: AppTextStyles.arabicRegular14.copyWith(
-                              color: AppColors.gray400,
-                              height: 1.2,
-                            ),
-                          ),
+              child: _isMultiline
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppTextField._paddingHorizontal,
+                        vertical: AppTextField._paddingVertical,
+                      ),
+                      child: textField,
+                    )
+                  : SizedBox(
+                      height: AppTextField._height,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTextField._paddingHorizontal,
+                          vertical: AppTextField._paddingVertical,
+                        ),
+                        child: Row(
+                          children: [
+                            if (widget.showRightIcon) ...[
+                              widget.rightIcon ??
+                                  Icon(
+                                    Icons.search_rounded,
+                                    color: colors.textColor,
+                                    size: 20,
+                                  ),
+                              const SizedBox(width: 8),
+                            ],
+                            Expanded(child: textField),
+                            if (widget.showLeftIcon) ...[
+                              const SizedBox(width: 8),
+                              widget.leftIcon ??
+                                  Icon(
+                                    Icons.person_outline,
+                                    color: colors.textColor,
+                                    size: 20,
+                                  ),
+                            ],
+                          ],
                         ),
                       ),
-                      if (widget.showLeftIcon) ...[
-                        const SizedBox(width: 8),
-                        widget.leftIcon ??
-                            Icon(
-                              Icons.person_outline,
-                              color: colors.textColor,
-                              size: 20,
-                            ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+                    ),
             ),
             if (widget.showSupportingText) ...[
               const SizedBox(height: 4),
               Text(
                 widget.supportingText,
-                textAlign: TextAlign.right,
+                textAlign: widget.supportingTextAlign,
                 style: AppTextStyles.arabicRegular12.copyWith(
                   color: colors.supportingColor,
                 ),

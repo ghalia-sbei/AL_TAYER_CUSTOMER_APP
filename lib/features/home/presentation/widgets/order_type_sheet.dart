@@ -54,10 +54,8 @@ class OrderTypeSheet extends StatefulWidget {
     return showModalBottomSheet<OrderTypeSheetResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      backgroundColor: AppColors.transparent,
+      barrierColor: AppColors.transparent,
       builder: (_) => OrderTypeSheet(initialSelectedId: initialSelectedId),
     );
   }
@@ -68,6 +66,7 @@ class OrderTypeSheet extends StatefulWidget {
 
 class _OrderTypeSheetState extends State<OrderTypeSheet> {
   late String _selectedId;
+  var _isExpanded = false;
 
   @override
   void initState() {
@@ -75,74 +74,118 @@ class _OrderTypeSheetState extends State<OrderTypeSheet> {
     _selectedId = widget.initialSelectedId ?? OrderTypeSheet.options.first.id;
   }
 
+  void _setExpanded(bool value) {
+    if (_isExpanded == value) return;
+    setState(() => _isExpanded = value);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 5, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(
-                    minWidth: 32,
-                    minHeight: 32,
+    return SizedBox.expand(
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          if (_isExpanded)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _setExpanded(false),
+                child: const ColoredBox(
+                  color: Color(0x73000000),
+                ),
+              ),
+            ),
+          GestureDetector(
+            onVerticalDragUpdate: (details) {
+              if (details.delta.dy < -6) _setExpanded(true);
+              if (details.delta.dy > 6) _setExpanded(false);
+            },
+            child: Directionality(
+              textDirection: TextDirection.rtl,
+              child: Material(
+                color: AppColors.white,
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(24),
+                ),
+                child: SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: GestureDetector(
+                            onTap: () => _setExpanded(!_isExpanded),
+                            child: Icon(
+                              _isExpanded
+                                  ? Icons.keyboard_arrow_down_rounded
+                                  : Icons.keyboard_arrow_up_rounded,
+                              color: AppColors.primary500,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'نوع الطلب',
+                          textAlign: TextAlign.right,
+                          style: AppTextStyles.arabicBold22.copyWith(
+                            color: AppColors.gray950,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        OrderTypeCard(
+                          title: OrderTypeSheet.options[0].title,
+                          description: OrderTypeSheet.options[0].description,
+                          priceLabel: OrderTypeSheet.options[0].priceLabel,
+                          showTag: OrderTypeSheet.options[0].showTag,
+                          state: _selectedId == OrderTypeSheet.options[0].id
+                              ? OrderTypeCardState.selected
+                              : OrderTypeCardState.defaultState,
+                          onTap: () => setState(
+                            () => _selectedId = OrderTypeSheet.options[0].id,
+                          ),
+                        ),
+                        if (_isExpanded) ...[
+                          const SizedBox(height: 10),
+                          OrderTypeCard(
+                            title: OrderTypeSheet.options[1].title,
+                            description: OrderTypeSheet.options[1].description,
+                            priceLabel: OrderTypeSheet.options[1].priceLabel,
+                            showTag: OrderTypeSheet.options[1].showTag,
+                            state: _selectedId == OrderTypeSheet.options[1].id
+                                ? OrderTypeCardState.selected
+                                : OrderTypeCardState.defaultState,
+                            onTap: () => setState(
+                              () => _selectedId = OrderTypeSheet.options[1].id,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+                        AppButton(
+                          text: 'كمّل',
+                          type: AppButtonType.primary,
+                          size: AppButtonSize.large,
+                          isExpanded: true,
+                          textStyle: AppTextStyles.arabicBold18,
+                          onPressed: () {
+                            Navigator.of(context).pop(
+                              OrderTypeSheetResult(
+                                selectedOptionId: _selectedId,
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
                   ),
-                  icon: const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    color: AppColors.primary500,
-                    size: 28,
-                  ),
                 ),
               ),
-              Text(
-                'نوع الطلب',
-                textAlign: TextAlign.right,
-                style: AppTextStyles.arabicBold22.copyWith(
-                  color: AppColors.gray950,
-                ),
-              ),
-              const SizedBox(height: 16),
-              for (var i = 0; i < OrderTypeSheet.options.length; i++) ...[
-                if (i > 0) const SizedBox(height: 10),
-                OrderTypeCard(
-                  title: OrderTypeSheet.options[i].title,
-                  description: OrderTypeSheet.options[i].description,
-                  priceLabel: OrderTypeSheet.options[i].priceLabel,
-                  showTag: OrderTypeSheet.options[i].showTag,
-                  state: _selectedId == OrderTypeSheet.options[i].id
-                      ? OrderTypeCardState.selected
-                      : OrderTypeCardState.defaultState,
-                  onTap: () {
-                    setState(() {
-                      _selectedId = OrderTypeSheet.options[i].id;
-                    });
-                  },
-                ),
-              ],
-              const SizedBox(height: 24),
-              AppButton(
-                text: 'كمّل',
-                type: AppButtonType.primary,
-                size: AppButtonSize.large,
-                isExpanded: true,
-                textStyle: AppTextStyles.arabicBold18,
-                onPressed: () {
-                  Navigator.of(
-                    context,
-                  ).pop(OrderTypeSheetResult(selectedOptionId: _selectedId));
-                },
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }

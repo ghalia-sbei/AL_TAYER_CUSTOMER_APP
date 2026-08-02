@@ -8,151 +8,175 @@ import 'package:al_tayer_customer_app/core/widgets/app_toggle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-class AddressDetailsSheet extends StatelessWidget {
+class AddressDetailsSheet extends StatefulWidget {
   const AddressDetailsSheet({
     super.key,
-    required this.scrollController,
-    required this.isExpanded,
-    required this.onToggleExpand,
     required this.nameController,
     required this.floorController,
     required this.phoneController,
-    required this.contactController,
+    required this.contactNameController,
     required this.isDefault,
+    required this.saveAddress,
     required this.onDefaultChanged,
-    this.isEditMode = false,
+    required this.onSaveAddressChanged,
+    this.isExpanded = false,
+    this.onExpandedChanged,
+    this.isSubmitting = false,
     this.onSubmitPressed,
   });
 
-  final ScrollController scrollController;
-  final bool isExpanded;
-  final VoidCallback onToggleExpand;
   final TextEditingController nameController;
   final TextEditingController floorController;
   final TextEditingController phoneController;
-  final TextEditingController contactController;
+  final TextEditingController contactNameController;
   final bool isDefault;
+  final bool saveAddress;
   final ValueChanged<bool> onDefaultChanged;
-  final bool isEditMode;
+  final ValueChanged<bool> onSaveAddressChanged;
+  final bool isExpanded;
+  final ValueChanged<bool>? onExpandedChanged;
+  final bool isSubmitting;
   final VoidCallback? onSubmitPressed;
 
-  static const double collapsedSize = 0.36;
-  static const double expandedSize = 0.64;
+  @override
+  State<AddressDetailsSheet> createState() => _AddressDetailsSheetState();
+}
+
+class _AddressDetailsSheetState extends State<AddressDetailsSheet> {
+  void _setExpanded(bool value) {
+    widget.onExpandedChanged?.call(value);
+  }
+
+  Widget _toggleRow({
+    required String label,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            label,
+            textAlign: TextAlign.right,
+            style: AppTextStyles.arabicRegular14.copyWith(
+              color: AppColors.gray950,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        AppToggle(
+          state: value ? AppToggleState.active : AppToggleState.inactive,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Container(
-        decoration: const BoxDecoration(
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
+    return GestureDetector(
+      onVerticalDragUpdate: (details) {
+        if (details.delta.dy < -6) _setExpanded(true);
+        if (details.delta.dy > 6) _setExpanded(false);
+      },
+      child: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Material(
           color: AppColors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-        ),
-        child: Column(
-          children: [
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: onToggleExpand,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 10, bottom: 4),
-                child: Icon(
-                  isExpanded
-                      ? Icons.keyboard_arrow_down_rounded
-                      : Icons.keyboard_arrow_up_rounded,
-                  color: AppColors.primary500,
-                  size: 20,
-                ),
-              ),
-            ),
-            Expanded(
-              child: ListView(
-                controller: scrollController,
-                padding: const EdgeInsets.fromLTRB(24, 4, 24, 16),
-                children: [
-                  Text(
-                    'تفاصيل العنوان',
-                    textAlign: TextAlign.right,
-                    style: AppTextStyles.arabicBold22.copyWith(
-                      color: AppColors.gray950,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 16 + bottomInset),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: GestureDetector(
+                    onTap: () => _setExpanded(!widget.isExpanded),
+                    child: Icon(
+                      widget.isExpanded
+                          ? Icons.keyboard_arrow_down_rounded
+                          : Icons.keyboard_arrow_up_rounded,
+                      color: AppColors.primary500,
+                      size: 28,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'تفاصيل العنوان',
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.arabicBold22.copyWith(
+                    color: AppColors.gray950,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                AppTextField(
+                  controller: widget.nameController,
+                  showLabel: false,
+                  showSupportingText: false,
+                  hintText: 'اسم العنوان',
+                  width: double.infinity,
+                ),
+                if (widget.isExpanded) ...[
+                  const SizedBox(height: 10),
                   AppTextField(
-                    controller: nameController,
+                    controller: widget.floorController,
                     showLabel: false,
                     showSupportingText: false,
-                    hintText: 'اسم العنوان',
+                    hintText: 'رقم الطابق أو رقم المبنى',
                     width: double.infinity,
                   ),
-                  if (isExpanded) ...[
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      controller: floorController,
-                      showLabel: false,
-                      showSupportingText: false,
-                      hintText: 'رقم الطابق أو رقم المبنى',
-                      width: double.infinity,
+                  const SizedBox(height: 10),
+                  AppPhoneTextField(
+                    controller: widget.phoneController,
+                    showLabel: false,
+                    showSupportingText: false,
+                    hintText: 'رقم الهاتف',
+                    countryFlag: SvgPicture.asset(
+                      AppAssets.flagIcon,
+                      width: 20,
+                      height: 14,
                     ),
-                    const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: AppPhoneTextField(
-                        controller: phoneController,
-                        showLabel: false,
-                        showSupportingText: false,
-                        countryCode: '+963',
-                        countryFlag: SvgPicture.asset(
-                          AppAssets.flagIcon,
-                          width: 20,
-                          height: 14,
-                        ),
-                        hintText: 'رقم الهاتف',
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    AppTextField(
-                      controller: contactController,
-                      showLabel: false,
-                      showSupportingText: false,
-                      hintText: 'اسم التواصل',
-                      width: double.infinity,
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'تعيين كعنوان افتراضي',
-                            textAlign: TextAlign.right,
-                            style: AppTextStyles.arabicRegular14.copyWith(
-                              color: AppColors.gray950,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        AppToggle(
-                          state: isDefault
-                              ? AppToggleState.active
-                              : AppToggleState.inactive,
-                          onChanged: onDefaultChanged,
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  AppButton(
-                    text: isEditMode ? 'تعديل' : 'إضافة',
-                    type: AppButtonType.primary,
-                    size: AppButtonSize.large,
-                    isExpanded: true,
-                    textStyle: AppTextStyles.arabicBold18,
-                    onPressed: onSubmitPressed,
                   ),
-                  SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                  const SizedBox(height: 10),
+                  AppTextField(
+                    controller: widget.contactNameController,
+                    showLabel: false,
+                    showSupportingText: false,
+                    hintText: 'اسم التواصل',
+                    width: double.infinity,
+                  ),
+                  const SizedBox(height: 16),
+                  _toggleRow(
+                    label: 'تعيين كعنوان افتراضي',
+                    value: widget.isDefault,
+                    onChanged: widget.onDefaultChanged,
+                  ),
+                  const SizedBox(height: 12),
+                  _toggleRow(
+                    label: 'حفظ العنوان',
+                    value: widget.saveAddress,
+                    onChanged: widget.onSaveAddressChanged,
+                  ),
                 ],
-              ),
+                const SizedBox(height: 20),
+                AppButton(
+                  text: 'تأكيد',
+                  type: AppButtonType.primary,
+                  size: AppButtonSize.large,
+                  isExpanded: true,
+                  textStyle: AppTextStyles.arabicBold18,
+                  state: widget.isSubmitting
+                      ? AppButtonState.disabled
+                      : AppButtonState.enabled,
+                  onPressed: widget.onSubmitPressed,
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

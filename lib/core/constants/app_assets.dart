@@ -15,6 +15,18 @@ class AppAssets {
 
   static const String imagePickerIcon = 'assets/icons/image picker.svg';
 
+  // App bar icons
+  static const String appBarSaveIcon = 'assets/icons/appbar icons/save.svg';
+  static const String appBarMapIcon = 'assets/icons/appbar icons/map.svg';
+  static const String appBarGalleryIcon =
+      'assets/icons/appbar icons/gallery.svg';
+  static const String appBarSupportIcon =
+      'assets/icons/appbar icons/support.svg';
+  static const String appBarCancelIcon = 'assets/icons/appbar icons/cancel.svg';
+  static const String appBarMenuIcon = 'assets/icons/appbar icons/menu.svg';
+  static const String appBarNotificationIcon =
+      'assets/icons/appbar icons/notification.svg';
+
   // Points card icons
   static const String pointsCancelIcon =
       'assets/icons/points card icons/cancel.svg';
@@ -30,6 +42,30 @@ class AppAssets {
       'assets/icons/points card icons/drop off.svg';
   static const String pointsChangePositionIcon =
       'assets/icons/points card icons/change position.svg';
+  static const String pointsMoneyIcon =
+      'assets/icons/points card icons/money.svg';
+
+  // Order details icons
+  static const String orderDetailsCheckCircleIcon =
+      'assets/icons/order details icons/check circle.svg';
+  static const String orderDetailsCouponIcon =
+      'assets/icons/order details icons/coupon.svg';
+  static const String orderDetailsInstructionsIcon =
+      'assets/icons/order details icons/instructions.svg';
+  static const String orderDetailsMoneyIcon =
+      'assets/icons/order details icons/money.svg';
+  static const String orderDetailsNotesIcon =
+      'assets/icons/order details icons/notes.svg';
+  static const String orderDetailsPackagesIcon =
+      'assets/icons/order details icons/packages.svg';
+  static const String orderDetailsPersonsIcon =
+      'assets/icons/order details icons/persons.svg';
+  static const String orderDetailsPhoneIcon =
+      'assets/icons/order details icons/phone.svg';
+  static const String orderDetailsTypesIcon =
+      'assets/icons/order details icons/types.svg';
+  static const String orderDetailsWeightIcon =
+      'assets/icons/order details icons/weight.svg';
 
   // Vehicle icons
   static const String vehicleSelectedIcon =
@@ -144,12 +180,39 @@ class AppAssets {
       'assets/icons/location card icons/export.svg';
   static const String locationCardMapPointIcon =
       'assets/icons/location card icons/map point.svg';
+  static const String mapPointIcon = 'assets/icons/map point.svg';
   static const String locationCardHistoryIcon =
       'assets/icons/location card icons/history.svg';
   static const String locationCardReplyIcon =
       'assets/icons/location card icons/reply.svg';
   static const String locationCardLocationIcon =
       'assets/icons/location card icons/location.svg';
+  static const String locationCardDisabledIcon =
+      'assets/icons/location card icons/disabled.svg';
+  static const String locationCardLoadingIcon =
+      'assets/icons/location card icons/loading.svg';
+  static const String locationCardEnabledIcon =
+      'assets/icons/location card icons/enabled.svg';
+
+  // Custom tile icons
+  static const String customTileBoxIcon =
+      'assets/icons/custom tile icons/boc.svg';
+  static const String customTileDocumentIcon =
+      'assets/icons/custom tile icons/document.svg';
+  static const String customTilePhoneIcon =
+      'assets/icons/custom tile icons/phone.svg';
+  static const String customTilePersonsIcon =
+      'assets/icons/custom tile icons/persons.svg';
+  static const String customTileMoneyIcon =
+      'assets/icons/custom tile icons/money.svg';
+  static const String customTileTagIcon =
+      'assets/icons/custom tile icons/tag.svg';
+  static const String customTileCardIcon =
+      'assets/icons/custom tile icons/card.svg';
+  static const String customTileWalletIcon =
+      'assets/icons/custom tile icons/wallet.svg';
+  static const String customTileMapPointIcon =
+      'assets/icons/custom tile icons/map point.svg';
 
   // Empty state icons
   static const String emptyLocationsIcon =
@@ -164,6 +227,87 @@ class AppAssets {
       'assets/icons/empty icons/notifications.svg';
   static const String emptyPromotionsIcon =
       'assets/icons/empty icons/promotions.svg';
+  static const String emptyOrdersIcon = 'assets/icons/empty icons/orders.svg';
+  static const String emptyOrdersScheduledIcon =
+      'assets/icons/empty icons/scheduled.svg';
+  static const String emptyOrdersOngoingIcon =
+      'assets/icons/empty icons/on going.svg';
+  static const String emptyOrdersCompletedIcon =
+      'assets/icons/empty icons/done.svg';
+  static const String emptyOrdersCancelledIcon =
+      'assets/icons/empty icons/cancelled.svg';
+
+  // Delivery item details icons
+  static const String deliveryItemBoxIcon =
+      'assets/icons/delivery item details icons/box.svg';
+  static const String deliveryItemPackagesBoxIcon =
+      'assets/icons/delivery item details icons/packages box.svg';
+  static const String deliveryItemPackagesIcon =
+      'assets/icons/delivery item details icons/packages.svg';
+  static const String deliveryItemDollarIcon =
+      'assets/icons/delivery item details icons/dollar.svg';
+  static const String deliveryItemMaximizeIcon =
+      'assets/icons/delivery item details icons/maximize square.svg';
+  static const String deliveryItemWeightIcon =
+      'assets/icons/delivery item details icons/weight.svg';
+  static const String deliveryItemDangerIcon =
+      'assets/icons/delivery item details icons/danger circle.svg';
+  static const String deliveryItemGalleryIcon =
+      'assets/icons/delivery item details icons/gallery send.svg';
+
+  // Order status icons
+  static const String orderStatusPickupIcon =
+      'assets/icons/order status icons/pickup.svg';
+  static const String orderStatusDeliveryIcon =
+      'assets/icons/order status icons/delivery.svg';
+  static const String orderStatusWaitingIcon =
+      'assets/icons/order status icons/waiting.svg';
+  static const String orderStatusSearchDriverIcon =
+      'assets/icons/order status icons/search driver.svg';
+  static const String orderStatusSuccessIcon =
+      'assets/icons/order status icons/success.svg';
+  static const String orderStatusCanceledIcon =
+      'assets/icons/order status icons/canceled.svg';
+
+  // Status atom icons (tracking order progress bar)
+  static const String statusAtomWaitingDefault =
+      'assets/icons/status atom/waiting default.svg';
+  static const String statusAtomWaitingCompleted =
+      'assets/icons/status atom/waiting completed.svg';
+  static const String statusAtomWaitingCanceled =
+      'assets/icons/status atom/waiting canceled.svg';
+  static const String statusAtomWaitingRejected =
+      'assets/icons/status atom/waiting rejected.svg';
+
+  static const String statusAtomSearchDriverDefault =
+      'assets/icons/status atom/search driver default.svg';
+  static const String statusAtomSearchDriverCompleted =
+      'assets/icons/status atom/search driver completed.svg';
+  static const String statusAtomSearchDriverCanceled =
+      'assets/icons/status atom/search driver canceled.svg';
+  static const String statusAtomSearchDriverNotFound =
+      'assets/icons/status atom/search driver not found.svg';
+
+  static const String statusAtomPickupDefault =
+      'assets/icons/status atom/pickup default.svg';
+  static const String statusAtomPickupCompleted =
+      'assets/icons/status atom/pickup completed.svg';
+  static const String statusAtomPickupCanceled =
+      'assets/icons/status atom/pickup canceled.svg';
+
+  static const String statusAtomDeliveryDefault =
+      'assets/icons/status atom/delivery default.svg';
+  static const String statusAtomDeliveryCompleted =
+      'assets/icons/status atom/delivery completed.svg';
+  static const String statusAtomDeliveryCanceled =
+      'assets/icons/status atom/delivery canceled.svg';
+
+  static const String statusAtomSuccessDefault =
+      'assets/icons/status atom/success default.svg';
+  static const String statusAtomSuccessCompleted =
+      'assets/icons/status atom/success completed.svg';
+  static const String statusAtomSuccessCanceled =
+      'assets/icons/status atom/success canceled.svg';
 
   // Notification card icons
   static const String notificationCardNotificationIcon =
@@ -190,17 +334,18 @@ class AppAssets {
   static const String qrIcon = 'assets/icons/button icons/qr.svg';
   static const String shareIcon = 'assets/icons/button icons/share.svg';
   static const String copyIcon = 'assets/icons/button icons/copy.svg';
+  static const String bookmarkIcon = 'assets/icons/button icons/bookmark.svg';
+  static const String whatsappIcon = 'assets/icons/button icons/whatsapp.svg';
+  static const String emailButtonIcon = 'assets/icons/button icons/email.svg';
+  static const String buttonPenIcon = 'assets/icons/button icons/pen.svg';
 
   // Referral icons
   static const String referralInviteIcon =
       'assets/icons/referral icons/invite.svg';
-  static const String referralCopyIcon =
-      'assets/icons/referral icons/copy.svg';
-  static const String referralMailIcon =
-      'assets/icons/referral icons/mail.svg';
+  static const String referralCopyIcon = 'assets/icons/referral icons/copy.svg';
+  static const String referralMailIcon = 'assets/icons/referral icons/mail.svg';
   static const String referralBoxIcon = 'assets/icons/referral icons/box.svg';
-  static const String referralGiftIcon =
-      'assets/icons/referral icons/gift.svg';
+  static const String referralGiftIcon = 'assets/icons/referral icons/gift.svg';
 
   static const String splashBackground = 'assets/splash background.png';
 
@@ -214,4 +359,10 @@ class AppAssets {
   static const String mtnIcon = 'assets/icons/checkbox statement icons/mtn.svg';
   static const String cardIcon =
       'assets/icons/checkbox statement icons/card.svg';
+  static const String emptyWalletIcon =
+      'assets/icons/checkbox statement icons/empty wallet.svg';
+  static const String handMoneyIcon =
+      'assets/icons/checkbox statement icons/hand money.svg';
+  static const String leftArrowIcon =
+      'assets/icons/checkbox statement icons/left arrow.svg';
 }

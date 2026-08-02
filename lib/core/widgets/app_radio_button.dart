@@ -8,13 +8,15 @@ class AppRadioButton<T> extends StatelessWidget {
     required this.value,
     required this.groupValue,
     this.onChanged,
-    this.size = 18,
+    this.size = 16,
+    this.hitExtent = 44,
   });
 
   final T value;
   final T groupValue;
   final ValueChanged<T>? onChanged;
   final double size;
+  final double hitExtent;
 
   bool get isSelected => value == groupValue;
   bool get isEnabled => onChanged != null;
@@ -28,8 +30,8 @@ class AppRadioButton<T> extends StatelessWidget {
         onTap: isEnabled ? () => onChanged!(value) : null,
         borderRadius: BorderRadius.circular(22),
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: hitExtent,
+          height: hitExtent,
           child: Center(
             child: Container(
               width: size,

@@ -7,12 +7,14 @@ class AppCheckbox extends StatelessWidget {
     super.key,
     required this.value,
     this.onChanged,
-    this.size = 18,
+    this.size = 16,
+    this.hitExtent = 44,
   });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
   final double size;
+  final double hitExtent;
 
   bool get isEnabled => onChanged != null;
 
@@ -25,8 +27,8 @@ class AppCheckbox extends StatelessWidget {
         onTap: isEnabled ? () => onChanged!(!value) : null,
         borderRadius: BorderRadius.circular(8),
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: hitExtent,
+          height: hitExtent,
           child: Center(
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 150),

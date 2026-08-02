@@ -21,6 +21,7 @@ class LocationCard extends StatelessWidget {
     this.onEdit,
     this.onDelete,
     this.onArrowTap,
+    this.arrowIconAsset = AppAssets.locationCardReplyIcon,
   });
 
   final String title;
@@ -30,6 +31,7 @@ class LocationCard extends StatelessWidget {
   final bool showArrow;
   final bool showActions;
   final String iconAsset;
+  final String arrowIconAsset;
   final String captionText;
   final VoidCallback? onTap;
   final VoidCallback? onEdit;
@@ -121,7 +123,7 @@ class LocationCard extends StatelessWidget {
                           if (showArrow) ...[
                             if (showActions) const SizedBox(width: 4),
                             _ActionIconButton(
-                              iconAsset: AppAssets.locationCardAddIcon,
+                              iconAsset: arrowIconAsset,
                               onTap: onArrowTap ?? onTap,
                             ),
                           ],

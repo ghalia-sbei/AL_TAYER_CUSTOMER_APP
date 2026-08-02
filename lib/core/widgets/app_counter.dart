@@ -69,15 +69,15 @@ class _CounterButton extends StatelessWidget {
       opacity: isEnabled ? 1 : 0.5,
       child: InkWell(
         onTap: isEnabled ? onTap : null,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(6),
         child: Container(
-          width: 40,
-          height: 48,
+          width: 30,
+          height: 38,
           decoration: BoxDecoration(
             color: backgroundColor,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(6),
           ),
-          child: Icon(icon, size: 24, color: AppColors.white),
+          child: Icon(icon, size: 20, color: AppColors.white),
         ),
       ),
     );

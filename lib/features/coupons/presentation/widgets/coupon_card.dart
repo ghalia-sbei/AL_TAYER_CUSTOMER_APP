@@ -1,6 +1,7 @@
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -11,12 +12,16 @@ class CouponCard extends StatelessWidget {
     required this.discountPercent,
     required this.expiryDateLabel,
     this.isExpired = false,
+    this.showButton = false,
+    this.onApplyPressed,
   });
 
   final String code;
   final int discountPercent;
   final String expiryDateLabel;
   final bool isExpired;
+  final bool showButton;
+  final VoidCallback? onApplyPressed;
 
   static const double _discountWidth = 90;
   static const double _notchRadius = 10;
@@ -110,7 +115,7 @@ class CouponCard extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 4),
-                            Flexible(
+                            Expanded(
                               child: Text(
                                 _dateText,
                                 textAlign: TextAlign.right,
@@ -121,6 +126,24 @@ class CouponCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (showButton) ...[
+                              const SizedBox(width: 8),
+                              AppButton(
+                                text: 'تطبيق',
+                                type: AppButtonType.primary,
+                                size: AppButtonSize.small,
+                                horizontalPadding: 18,
+                                borderRadius: 6,
+                                backgroundColor: theme,
+                                pressedBackgroundColor: discountPercent >= 30
+                                    ? AppColors.accent600
+                                    : AppColors.primary600,
+                                textStyle: AppTextStyles.arabicBold14.copyWith(
+                                  color: AppColors.white,
+                                ),
+                                onPressed: isExpired ? null : onApplyPressed,
+                              ),
+                            ],
                           ],
                         ),
                       ],

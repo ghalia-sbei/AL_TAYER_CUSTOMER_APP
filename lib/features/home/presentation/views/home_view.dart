@@ -9,16 +9,22 @@ import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/side_bar.dart';
 import 'package:al_tayer_customer_app/features/auth/data/repositories/auth_repository.dart';
 import 'package:al_tayer_customer_app/features/profile/data/services/customer_profile_service.dart';
+import 'package:al_tayer_customer_app/features/home/presentation/models/home_args.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/additional_services_section.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/order_type_sheet.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/points_card.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/time_sheet.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/vehicle_card.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/widgets/my_order_card.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/widgets/order_progress_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class HomeView extends StatefulWidget {
-  const HomeView({super.key});
+  const HomeView({super.key, this.args = const HomeArgs()});
+
+  final HomeArgs args;
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -29,11 +35,68 @@ class _HomeViewState extends State<HomeView> {
   final AuthRepository _authRepository = getIt<AuthRepository>();
   final CustomerProfileService _customerProfileService =
       getIt<CustomerProfileService>();
+  final PageController _ongoingOrdersController = PageController();
   int? _selectedVehicleIndex;
   bool _isLoggingOut = false;
-  PointsCardState _pointsCardState = PointsCardState.defaultState;
+  PointsCardState _pointsCardState = PointsCardState.midpoint;
   String? _scheduledDateLabel;
   String? _scheduledTimeLabel;
+  late bool _showActiveOrder;
+  var _ongoingOrderIndex = 0;
+
+  static const _ongoingOrders = [
+    _OngoingHomeOrder(
+      pickupTitle: 'نقطة التعبئة',
+      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
+      deliveryTitle: 'نقطة التسليم الأخيرة',
+      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
+      midStopsCount: 3,
+      priceLabel: '50,000 ل.س',
+      vehicleLabel: 'فان',
+      progressBarState: OrderProgressBarState.waiting,
+    ),
+    _OngoingHomeOrder(
+      pickupTitle: 'نقطة التعبئة',
+      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
+      deliveryTitle: 'نقطة التسليم الأخيرة',
+      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
+      midStopsCount: 2,
+      priceLabel: '35,000 ل.س',
+      vehicleLabel: 'موتور',
+      vehicleIconAsset: AppAssets.vehicleMotorcycleIcon,
+      progressBarState: OrderProgressBarState.searchingForDriver,
+    ),
+    _OngoingHomeOrder(
+      pickupTitle: 'نقطة التعبئة',
+      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
+      deliveryTitle: 'نقطة التسليم الأخيرة',
+      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
+      midStopsCount: 1,
+      priceLabel: '80,000 ل.س',
+      vehicleLabel: 'فان',
+      progressBarState: OrderProgressBarState.pendingDelivery,
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _showActiveOrder = widget.args.showActiveOrder;
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.args.showActiveOrder != widget.args.showActiveOrder) {
+      _showActiveOrder = widget.args.showActiveOrder;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ongoingOrdersController.dispose();
+    super.dispose();
+  }
 
   static const _vehicles = [
     _VehicleItem(
@@ -120,7 +183,9 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _openOrderTypeSheet() async {
-    await OrderTypeSheet.show(context);
+    final result = await OrderTypeSheet.show(context);
+    if (!mounted || result == null) return;
+    context.pushNamed(RouteNames.moreDetails);
   }
 
   Future<void> _handleLogout({required bool logoutAll}) async {
@@ -179,6 +244,11 @@ class _HomeViewState extends State<HomeView> {
                 context.pushNamed(RouteNames.myWallet);
                 return;
               }
+              if (index == 1) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.myOrders);
+                return;
+              }
               if (index == 2) {
                 _scaffoldKey.currentState?.closeDrawer();
                 context.pushNamed(RouteNames.myLocations);
@@ -197,6 +267,11 @@ class _HomeViewState extends State<HomeView> {
               if (index == 5) {
                 _scaffoldKey.currentState?.closeDrawer();
                 context.pushNamed(RouteNames.referralCode);
+                return;
+              }
+              if (index == 6) {
+                _scaffoldKey.currentState?.closeDrawer();
+                context.pushNamed(RouteNames.settings);
               }
             },
             onLogoutFromThisDevice: () => _handleLogout(logoutAll: false),
@@ -219,12 +294,61 @@ class _HomeViewState extends State<HomeView> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_showActiveOrder) ...[
+                  Text(
+                    'جارية الآن',
+                    style: AppTextStyles.arabicBold22.copyWith(
+                      color: AppColors.gray950,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 186,
+                    child: PageView.builder(
+                      controller: _ongoingOrdersController,
+                      itemCount: _ongoingOrders.length,
+                      onPageChanged: (index) {
+                        setState(() => _ongoingOrderIndex = index);
+                      },
+                      itemBuilder: (context, index) {
+                        final order = _ongoingOrders[index];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: MyOrderCard(
+                            type: MyOrderCardType.forHome,
+                            pickupTitle: order.pickupTitle,
+                            pickupSubtitle: order.pickupSubtitle,
+                            deliveryTitle: order.deliveryTitle,
+                            deliverySubtitle: order.deliverySubtitle,
+                            midStopsCount: order.midStopsCount,
+                            priceLabel: order.priceLabel,
+                            vehicleLabel: order.vehicleLabel,
+                            vehicleIconAsset: order.vehicleIconAsset,
+                            progressBarState: order.progressBarState,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _OngoingOrdersIndicator(
+                    count: _ongoingOrders.length,
+                    activeIndex: _ongoingOrderIndex,
+                  ),
+                  const SizedBox(height: 24),
+                ],
                 PointsCard(
                   state: _pointsCardState,
                   scheduledDateLabel: _scheduledDateLabel,
                   scheduledTimeLabel: _scheduledTimeLabel,
                   onAddStopPressed: () {},
                   onRefuelPressed: _openTimeSheet,
+                  onPointPressed: (pointTitle) {
+                    context.pushNamed(
+                      RouteNames.selectLocation,
+                      extra: SelectLocationArgs(searchHint: pointTitle),
+                    );
+                  },
                 ),
                 const SizedBox(height: 30),
                 Row(
@@ -282,6 +406,64 @@ class _HomeViewState extends State<HomeView> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OngoingHomeOrder {
+  const _OngoingHomeOrder({
+    required this.pickupTitle,
+    required this.pickupSubtitle,
+    required this.deliveryTitle,
+    required this.deliverySubtitle,
+    required this.priceLabel,
+    required this.vehicleLabel,
+    required this.progressBarState,
+    this.midStopsCount,
+    this.vehicleIconAsset = AppAssets.vehicleSchoolBusIcon,
+  });
+
+  final String pickupTitle;
+  final String pickupSubtitle;
+  final String deliveryTitle;
+  final String deliverySubtitle;
+  final int? midStopsCount;
+  final String priceLabel;
+  final String vehicleLabel;
+  final String vehicleIconAsset;
+  final OrderProgressBarState progressBarState;
+}
+
+class _OngoingOrdersIndicator extends StatelessWidget {
+  const _OngoingOrdersIndicator({
+    required this.count,
+    required this.activeIndex,
+  });
+
+  final int count;
+  final int activeIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < count; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            width: i == activeIndex ? 20 : 6,
+            height: 6,
+            decoration: BoxDecoration(
+              color: i == activeIndex
+                  ? AppColors.primary500
+                  : AppColors.gray200,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

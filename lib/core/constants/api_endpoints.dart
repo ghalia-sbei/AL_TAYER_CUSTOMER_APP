@@ -26,4 +26,15 @@ class ApiEndpoints {
       '/v1/customer/auth/phone/change/send-otp';
   static const String changePhoneVerifyOtp =
       '/v1/customer/auth/phone/change/verify-otp';
+
+  static const String customerAddresses = '/v1/customer/addresses';
+  static String customerAddress(int id) => '/v1/customer/addresses/$id';
+  static String customerAddressDefault(int id) =>
+      '/v1/customer/addresses/$id/default';
+
+  static const String placesSearch = '/v1/customer/places/search';
+  static String placeDetails(String placeId) =>
+      '/v1/customer/places/$placeId';
+  static const String placesReverseGeocode =
+      '/v1/customer/places/reverse-geocode';
 }

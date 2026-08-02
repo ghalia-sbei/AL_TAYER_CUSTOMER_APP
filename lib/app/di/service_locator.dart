@@ -28,6 +28,12 @@ import 'package:al_tayer_customer_app/features/profile/presentation/view_models/
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/personal_info/personal_info_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email/set_email_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/set_email_otp/set_email_otp_cubit.dart';
+import 'package:al_tayer_customer_app/features/locations/data/datasources/locations_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/locations/data/repositories/locations_repository.dart';
+import 'package:al_tayer_customer_app/features/locations/data/repositories/locations_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_cubit.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
@@ -64,6 +70,12 @@ Future<void> setupServiceLocator() async {
     )
     ..registerLazySingleton<ProfileRemoteDataSource>(
       () => ProfileRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<LocationsRemoteDataSource>(
+      () => LocationsRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<LocationsRepository>(
+      () => LocationsRepositoryImpl(getIt<LocationsRemoteDataSource>()),
     )
     ..registerLazySingleton<ProfileRepository>(
       () => ProfileRepositoryImpl(
@@ -158,6 +170,13 @@ Future<void> setupServiceLocator() async {
         getIt<ProfileRepository>(),
         getIt<SetEmailSessionService>(),
         getIt<AuthSessionService>(),
+      ),
+    )
+    ..registerFactory(() => MyLocationsCubit(getIt<LocationsRepository>()))
+    ..registerFactoryParam<AddLocationCubit, LocationFormArgs?, void>(
+      (args, _) => AddLocationCubit(
+        getIt<LocationsRepository>(),
+        args: args ?? const LocationFormArgs(),
       ),
     );
 

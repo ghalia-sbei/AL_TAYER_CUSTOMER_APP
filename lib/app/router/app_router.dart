@@ -18,6 +18,7 @@ import 'package:al_tayer_customer_app/features/auth/presentation/views/reset_pas
 import 'package:al_tayer_customer_app/features/auth/presentation/views/sign_up_profile_view.dart';
 import 'package:al_tayer_customer_app/features/auth/presentation/views/sign_up_view.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/views/home_view.dart';
+import 'package:al_tayer_customer_app/features/home/presentation/models/home_args.dart';
 import 'package:al_tayer_customer_app/features/onboarding/presentation/views/onboarding_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/change_password_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/change_phone_number_otp_view.dart';
@@ -31,8 +32,12 @@ import 'package:al_tayer_customer_app/features/profile/presentation/views/set_em
 import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_view.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/views/vehicles_guide_view.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/views/add_location_view.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/views/my_locations_view.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/views/select_location_view.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_cubit.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_cubit.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/models/mtn_cash_pay_args.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_otp_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_pay_view.dart';
@@ -44,6 +49,21 @@ import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/vie
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/models/driver_details_args.dart';
 import 'package:al_tayer_customer_app/features/referral/presentation/views/referral_code_view.dart';
 import 'package:al_tayer_customer_app/features/notifications/presentation/views/notifications_view.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/views/my_orders_view.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/views/order_details_view.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/views/faqs_view.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/views/more_details_view.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/views/delivery_item_details_view.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/views/driver_notes_view.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/views/review_order_view.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/views/received_order_view.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/edit_order_view.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/rate_driver_view.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/tracking_order_view.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/views/settings_view.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/views/support_center_view.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/views/terms_of_use_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_password/change_password_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone/change_phone_cubit.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/view_models/change_phone_otp/change_phone_otp_cubit.dart';
@@ -99,8 +119,7 @@ class AppRouter {
         return RoutePaths.login;
       }
 
-      if (!isAuthenticated &&
-          location == RoutePaths.profileForgetPasswordOtp) {
+      if (!isAuthenticated && location == RoutePaths.profileForgetPasswordOtp) {
         return RoutePaths.login;
       }
 
@@ -136,6 +155,10 @@ class AppRouter {
         return RoutePaths.login;
       }
 
+      if (!isAuthenticated && location == RoutePaths.selectLocation) {
+        return RoutePaths.login;
+      }
+
       if (!isAuthenticated && location == RoutePaths.myWallet) {
         return RoutePaths.login;
       }
@@ -164,6 +187,45 @@ class AppRouter {
         return RoutePaths.login;
       }
       if (!isAuthenticated && location == RoutePaths.notifications) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.myOrders) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location.startsWith(RoutePaths.orderDetails)) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.settings) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.supportCenter) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.termsOfUse) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.faqs) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.moreDetails) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.deliveryItemDetails) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.driverNotes) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.addCoupon) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.reviewOrder) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.receivedOrder) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.trackingOrder) {
         return RoutePaths.login;
       }
 
@@ -261,7 +323,10 @@ class AppRouter {
         path: RoutePaths.home,
         name: RouteNames.home,
         builder: (context, state) {
-          return const HomeView();
+          final args = state.extra is HomeArgs
+              ? state.extra! as HomeArgs
+              : const HomeArgs();
+          return HomeView(args: args);
         },
       ),
       GoRoute(
@@ -297,11 +362,9 @@ class AppRouter {
         path: RoutePaths.profileForgetPasswordOtp,
         name: RouteNames.profileForgetPasswordOtp,
         builder: (context, state) => BlocProvider(
-          create: (_) => getIt<ForgetPasswordOtpCubit>()
-            ..initialize(
-              countryCode: '+963',
-              phoneNumber: '',
-            ),
+          create: (_) =>
+              getIt<ForgetPasswordOtpCubit>()
+                ..initialize(countryCode: '+963', phoneNumber: ''),
           child: const ProfileForgetPasswordOtpView(),
         ),
       ),
@@ -361,7 +424,10 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.myLocations,
         name: RouteNames.myLocations,
-        builder: (context, state) => const MyLocationsView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyLocationsCubit>(),
+          child: const MyLocationsView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.addLocation,
@@ -370,7 +436,20 @@ class AppRouter {
           final args = state.extra is LocationFormArgs
               ? state.extra! as LocationFormArgs
               : const LocationFormArgs();
-          return AddLocationView(args: args);
+          return BlocProvider(
+            create: (_) => getIt<AddLocationCubit>(param1: args),
+            child: AddLocationView(args: args),
+          );
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.selectLocation,
+        name: RouteNames.selectLocation,
+        builder: (context, state) {
+          final args = state.extra is SelectLocationArgs
+              ? state.extra! as SelectLocationArgs
+              : const SelectLocationArgs(searchHint: 'نقطة التعبئة');
+          return SelectLocationView(args: args);
         },
       ),
       GoRoute(
@@ -432,6 +511,97 @@ class AppRouter {
         path: RoutePaths.notifications,
         name: RouteNames.notifications,
         builder: (context, state) => const NotificationsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.myOrders,
+        name: RouteNames.myOrders,
+        builder: (context, state) => const MyOrdersView(),
+      ),
+      GoRoute(
+        path: RoutePaths.orderDetails,
+        name: RouteNames.orderDetails,
+        builder: (context, state) {
+          final args = state.extra is OrderDetailsArgs
+              ? state.extra! as OrderDetailsArgs
+              : const OrderDetailsArgs();
+          return OrderDetailsView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.settings,
+        name: RouteNames.settings,
+        builder: (context, state) => const SettingsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.supportCenter,
+        name: RouteNames.supportCenter,
+        builder: (context, state) {
+          final args = state.extra is SupportCenterArgs
+              ? state.extra! as SupportCenterArgs
+              : const SupportCenterArgs();
+          return SupportCenterView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.termsOfUse,
+        name: RouteNames.termsOfUse,
+        builder: (context, state) => const TermsOfUseView(),
+      ),
+      GoRoute(
+        path: RoutePaths.faqs,
+        name: RouteNames.faqs,
+        builder: (context, state) => const FaqsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.moreDetails,
+        name: RouteNames.moreDetails,
+        builder: (context, state) => const MoreDetailsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.deliveryItemDetails,
+        name: RouteNames.deliveryItemDetails,
+        builder: (context, state) => const DeliveryItemDetailsView(),
+      ),
+      GoRoute(
+        path: RoutePaths.driverNotes,
+        name: RouteNames.driverNotes,
+        builder: (context, state) => const DriverNotesView(),
+      ),
+      GoRoute(
+        path: RoutePaths.addCoupon,
+        name: RouteNames.addCoupon,
+        builder: (context, state) =>
+            const MyCouponsView(mode: CouponsViewMode.addCoupon),
+      ),
+      GoRoute(
+        path: RoutePaths.reviewOrder,
+        name: RouteNames.reviewOrder,
+        builder: (context, state) => const ReviewOrderView(),
+      ),
+      GoRoute(
+        path: RoutePaths.receivedOrder,
+        name: RouteNames.receivedOrder,
+        builder: (context, state) => const ReceivedOrderView(),
+      ),
+      GoRoute(
+        path: RoutePaths.trackingOrder,
+        name: RouteNames.trackingOrder,
+        builder: (context, state) {
+          final args = state.extra is TrackingOrderArgs
+              ? state.extra! as TrackingOrderArgs
+              : const TrackingOrderArgs();
+          return TrackingOrderView(args: args);
+        },
+      ),
+      GoRoute(
+        path: RoutePaths.rateDriver,
+        name: RouteNames.rateDriver,
+        builder: (context, state) => const RateDriverView(),
+      ),
+      GoRoute(
+        path: RoutePaths.editOrder,
+        name: RouteNames.editOrder,
+        builder: (context, state) => const EditOrderView(),
       ),
     ],
   );

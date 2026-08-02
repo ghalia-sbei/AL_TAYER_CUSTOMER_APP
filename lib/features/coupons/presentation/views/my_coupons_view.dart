@@ -9,8 +9,15 @@ import 'package:al_tayer_customer_app/features/coupons/presentation/widgets/coup
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+enum CouponsViewMode { myCoupons, addCoupon }
+
 class MyCouponsView extends StatefulWidget {
-  const MyCouponsView({super.key});
+  const MyCouponsView({
+    super.key,
+    this.mode = CouponsViewMode.myCoupons,
+  });
+
+  final CouponsViewMode mode;
 
   @override
   State<MyCouponsView> createState() => _MyCouponsViewState();
@@ -65,23 +72,57 @@ class _MyCouponsViewState extends State<MyCouponsView> {
     ),
   ];
 
+  bool get _isAddCouponMode => widget.mode == CouponsViewMode.addCoupon;
+
   List<_CouponItem> get _activeList =>
       _showEmptyActive ? const [] : _activeCoupons;
 
   List<_CouponItem> get _expiredList =>
       _showEmptyExpired ? const [] : _expiredCoupons;
 
-  List<_CouponItem> get _currentCoupons =>
-      _selectedTab == 0 ? _activeList : _expiredList;
+  List<_CouponItem> get _currentCoupons {
+    if (_isAddCouponMode) return _activeList;
+    return _selectedTab == 0 ? _activeList : _expiredList;
+  }
 
   bool get _isEmpty => _currentCoupons.isEmpty;
 
-  bool get _isExpiredTab => _selectedTab == 1;
+  bool get _isExpiredTab => !_isAddCouponMode && _selectedTab == 1;
+
+  bool get _showPromoInput => _isAddCouponMode || !_isExpiredTab;
 
   @override
   void dispose() {
     _promoController.dispose();
     super.dispose();
+  }
+
+  void _applyCoupon(String code) {
+    if (_isAddCouponMode) {
+      context.pop(code);
+      return;
+    }
+  }
+
+  PreferredSizeWidget _buildAppBar() {
+    if (_isAddCouponMode) {
+      return AppBarTitleBack(
+        title: 'إضافة كوبون',
+        backgroundColor: AppColors.white,
+        onBackPressed: () => context.pop(),
+      );
+    }
+
+    return AppBarTitleTabsBack(
+      title: 'كوبوناتي',
+      labels: [
+        'فعال (${_activeList.length})',
+        'منتهي (${_expiredList.length})',
+      ],
+      selectedIndex: _selectedTab,
+      onChanged: (index) => setState(() => _selectedTab = index),
+      onBackPressed: () => context.pop(),
+    );
   }
 
   @override
@@ -90,21 +131,12 @@ class _MyCouponsViewState extends State<MyCouponsView> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.gray100,
-        appBar: AppBarTitleTabsBack(
-          title: 'كوبوناتي',
-          labels: [
-            'فعال (${_activeList.length})',
-            'منتهي (${_expiredList.length})',
-          ],
-          selectedIndex: _selectedTab,
-          onChanged: (index) => setState(() => _selectedTab = index),
-          onBackPressed: () => context.pop(),
-        ),
+        appBar: _buildAppBar(),
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (!_isExpiredTab) ...[
+              if (_showPromoInput) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
                   child: Row(
@@ -128,7 +160,11 @@ class _MyCouponsViewState extends State<MyCouponsView> {
                         backgroundColor: AppColors.accent500,
                         pressedBackgroundColor: AppColors.accent600,
                         textStyle: AppTextStyles.arabicBold18,
-                        onPressed: () {},
+                        onPressed: () {
+                          final code = _promoController.text.trim();
+                          if (code.isEmpty) return;
+                          _applyCoupon(code);
+                        },
                       ),
                     ],
                   ),
@@ -183,6 +219,8 @@ class _MyCouponsViewState extends State<MyCouponsView> {
           discountPercent: coupon.discountPercent,
           expiryDateLabel: coupon.expiryDateLabel,
           isExpired: coupon.isExpired,
+          showButton: _isAddCouponMode,
+          onApplyPressed: () => _applyCoupon(coupon.code),
         );
       },
     );

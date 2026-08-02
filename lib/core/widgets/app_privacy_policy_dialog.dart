@@ -1,36 +1,13 @@
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/terms_of_use_content.dart';
 import 'package:flutter/material.dart';
 
 class AppPrivacyPolicyDialog extends StatelessWidget {
   const AppPrivacyPolicyDialog({super.key, required this.onAgree});
 
   final VoidCallback onAgree;
-
-  static const String _section1Title = 'أولاً: أحكام عامة وتعريفات';
-  static const String _section1Body =
-      'المنصة: يُقصد بها التطبيقات البرمجية للهواتف المحمولة ولوحة التحكم المركزية المخصصة لربط مقدمي خدمات الشحن بالعملاء.\n\n'
-      'السائق (مقدم الخدمة): هو الفرد المستقل الذي يقوم بالتسجيل في المنصة لتقديم خدمات نقل وتوصيل البضائع للعملاء باستخدام مركبة مطابقة للمعايير.\n\n'
-      'العميل: هو أي فرد أو جهة تجارية (متجر B2B) يقوم بطلب خدمة نقل البضائع عبر التطبيق.\n\n'
-      'طبيعة الخدمة: المنصة هي بيئة تقنية وسيطة لربط العملاء بالسائقين، ولا تصنف كشركة نقل عامة؛ حيث يلتزم السائقون بالعمل كمتعاقدين مستقلين ولهم حرية التحكم بحالة التوفر للعمل (Online/Offline)';
-
-  static const String _section2Title =
-      'ثانياً: القواعد المالية ونظام المحفظة والعمولات';
-  static const String _section2Body =
-      '1. عمولة المنصة وسقف الائتمان:\n'
-      'تقتطع المنصة عمولة تشغيلية محددة بـ 1% تلقائياً من محفظة السائق الرقمية عن كل رحلة يتم إنجازها.\n'
-      'يتم تطبيق نظام "سقف الائتمان الصارم" (Credit Limit Lock)؛ في حال وصول رصيد محفظة السائق للحد الأدنى لتغطية العمولات، أو تجاوز الذمم النقدية';
-
-  TextStyle get _titleStyle => AppTextStyles.arabicBold16.copyWith(
-    color: AppColors.primary500,
-    height: 1.6,
-  );
-
-  TextStyle get _bodyStyle => AppTextStyles.arabicRegular14.copyWith(
-    color: AppColors.gray400,
-    height: 1.6,
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -61,39 +38,10 @@ class AppPrivacyPolicyDialog extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              Flexible(
+              const Flexible(
                 child: Scrollbar(
                   thumbVisibility: true,
-                  child: SingleChildScrollView(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          _section1Title,
-                          textAlign: TextAlign.right,
-                          style: _titleStyle,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _section1Body,
-                          textAlign: TextAlign.right,
-                          style: _bodyStyle,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _section2Title,
-                          textAlign: TextAlign.right,
-                          style: _titleStyle,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _section2Body,
-                          textAlign: TextAlign.right,
-                          style: _bodyStyle,
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: SingleChildScrollView(child: TermsOfUseContent()),
                 ),
               ),
               const SizedBox(height: 16),

@@ -12,14 +12,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 class AppBarIcons {
   AppBarIcons._();
 
-  static const String save = 'assets/icons/appbar icons/save.svg';
-  static const String map = 'assets/icons/appbar icons/map.svg';
-  static const String gallery = 'assets/icons/appbar icons/gallery.svg';
-  static const String support = 'assets/icons/appbar icons/support.svg';
-  static const String cancel = 'assets/icons/appbar icons/cancel.svg';
-  static const String menu = 'assets/icons/appbar icons/menu.svg';
-  static const String notification =
-      'assets/icons/appbar icons/notification.svg';
+  static const String save = AppAssets.appBarSaveIcon;
+  static const String map = AppAssets.appBarMapIcon;
+  static const String gallery = AppAssets.appBarGalleryIcon;
+  static const String support = AppAssets.appBarSupportIcon;
+  static const String cancel = AppAssets.appBarCancelIcon;
+  static const String menu = AppAssets.appBarMenuIcon;
+  static const String notification = AppAssets.appBarNotificationIcon;
 }
 
 class AppBackIconButton extends StatelessWidget {
@@ -129,7 +128,7 @@ class AppBarTitleIconBack extends StatelessWidget
     this.trailing,
     this.leadingColorize = true,
     this.backgroundColor = AppColors.gray100,
-    this.height = 56,
+    this.height = 72,
     this.titleStyle,
   });
 
@@ -186,17 +185,21 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
     this.hintText = 'نقطة التعبئة',
     this.onBackPressed,
     this.onChanged,
+    this.onSubmitted,
     this.height = 56,
+    this.topPadding = 16,
   });
 
   final TextEditingController? controller;
   final String hintText;
   final VoidCallback? onBackPressed;
   final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
   final double height;
+  final double topPadding;
 
   @override
-  Size get preferredSize => Size.fromHeight(height);
+  Size get preferredSize => Size.fromHeight(height + topPadding);
 
   @override
   Widget build(BuildContext context) {
@@ -204,32 +207,37 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
       color: AppColors.gray100,
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: height,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Row(
-              textDirection: TextDirection.rtl,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                AppBackIconButton(onPressed: onBackPressed),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: AppTextField(
-                    controller: controller,
-                    onChanged: onChanged,
-                    showLabel: false,
-                    showSupportingText: false,
-                    showRightIcon: true,
-                    hintText: hintText,
-                    width: double.infinity,
-                    rightIcon: const AppBarIcon(
-                      assetPath: AppAssets.searchIcon,
-                      size: 20,
+        child: Padding(
+          padding: EdgeInsets.only(top: topPadding),
+          child: SizedBox(
+            height: height,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Row(
+                textDirection: TextDirection.rtl,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  AppBackIconButton(onPressed: onBackPressed),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: AppTextField(
+                      controller: controller,
+                      onChanged: onChanged,
+                      onSubmitted: onSubmitted,
+                      textInputAction: TextInputAction.done,
+                      showLabel: false,
+                      showSupportingText: false,
+                      showRightIcon: true,
+                      hintText: hintText,
+                      width: double.infinity,
+                      rightIcon: const AppBarIcon(
+                        assetPath: AppAssets.searchIcon,
+                        size: 20,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

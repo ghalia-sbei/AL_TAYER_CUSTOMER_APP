@@ -45,6 +45,7 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   uuid: ^4.5.1
   device_info_plus: ^11.3.3
+  google_maps_flutter: ^2.12.2
 
 dev_dependencies:
   flutter_test:
@@ -81,6 +82,7 @@ flutter:
     - assets/icons/button icons/special arrow.svg
     - assets/icons/textfield icons/
     - assets/icons/image picker.svg
+    - assets/icons/map point.svg
     - assets/icons/appbar icons/
     - assets/icons/points card icons/
     - assets/icons/vehicle icons/
@@ -91,15 +93,24 @@ flutter:
     - assets/icons/button icons/qr.svg
     - assets/icons/button icons/share.svg
     - assets/icons/button icons/copy.svg
+    - assets/icons/button icons/bookmark.svg
+    - assets/icons/button icons/whatsapp.svg
+    - assets/icons/button icons/email.svg
+    - assets/icons/button icons/pen.svg
     - assets/icons/referral icons/
     - assets/icons/notification card icons/
     - assets/icons/time sheet icons/
     - assets/icons/location card icons/
+    - assets/icons/custom tile icons/
+    - assets/icons/delivery item details icons/
     - assets/icons/empty icons/
     - assets/icons/fab icons/
     - assets/icons/transaction card icons/
     - assets/icons/checkbox statement icons/
     - assets/icons/coupon card icons/
+    - assets/icons/order status icons/
+    - assets/icons/order details icons/
+    - assets/icons/status atom/
     - assets/splash background.svg
     - assets/splash background.png
 

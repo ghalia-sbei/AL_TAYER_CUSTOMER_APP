@@ -6,7 +6,21 @@ import 'package:al_tayer_customer_app/core/widgets/special_arrow_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-enum PointsCardState { defaultState, later, midpoint }
+enum PointsCardState { defaultState, later, midpoint, viewOnly }
+
+class PointsCardStop {
+  const PointsCardStop({
+    required this.title,
+    required this.iconAsset,
+    this.subtitle,
+    this.showCollectCash = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final String iconAsset;
+  final bool showCollectCash;
+}
 
 class PointsCard extends StatelessWidget {
   const PointsCard({
@@ -16,6 +30,8 @@ class PointsCard extends StatelessWidget {
     this.scheduledTimeLabel,
     this.onRefuelPressed,
     this.onAddStopPressed,
+    this.onPointPressed,
+    this.stops,
   });
 
   final PointsCardState state;
@@ -23,6 +39,8 @@ class PointsCard extends StatelessWidget {
   final String? scheduledTimeLabel;
   final VoidCallback? onRefuelPressed;
   final VoidCallback? onAddStopPressed;
+  final ValueChanged<String>? onPointPressed;
+  final List<PointsCardStop>? stops;
 
   static const double _radius = 12;
   static const double _iconSize = 20;
@@ -30,6 +48,10 @@ class PointsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (state == PointsCardState.viewOnly) {
+      return _buildViewOnly();
+    }
+
     final points = <_PointItem>[
       const _PointItem(
         title: 'نقطة التعبئة',
@@ -69,7 +91,7 @@ class PointsCard extends StatelessWidget {
                         height: _iconSize,
                       ),
                       if (index < points.length - 1)
-                        const _DashedVerticalLine(height: _connectorHeight),
+                        const _DashedVerticalLine(),
                     ],
                   ],
                 ),
@@ -83,11 +105,17 @@ class PointsCard extends StatelessWidget {
                           height: _iconSize,
                           child: Align(
                             alignment: Alignment.centerRight,
-                            child: Text(
-                              points[index].title,
-                              textAlign: TextAlign.right,
-                              style: AppTextStyles.arabicBold10.copyWith(
-                                color: AppColors.gray400,
+                            child: GestureDetector(
+                              onTap: onPointPressed == null
+                                  ? null
+                                  : () => onPointPressed!(points[index].title),
+                              behavior: HitTestBehavior.opaque,
+                              child: Text(
+                                points[index].title,
+                                textAlign: TextAlign.right,
+                                style: AppTextStyles.arabicBold10.copyWith(
+                                  color: AppColors.gray400,
+                                ),
                               ),
                             ),
                           ),
@@ -119,6 +147,120 @@ class PointsCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildViewOnly() {
+    final items = stops ?? const [];
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var index = 0; index < items.length; index++)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: _iconSize,
+                  child: Column(
+                    children: [
+                      SvgPicture.asset(
+                        items[index].iconAsset,
+                        width: _iconSize,
+                        height: _iconSize,
+                      ),
+                      if (index < items.length - 1)
+                        const _DashedVerticalLine(height: 28),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index < items.length - 1 ? 8 : 0,
+                    ),
+                    child: _ViewOnlyStopRow(stop: items[index]),
+                  ),
+                ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ViewOnlyStopRow extends StatelessWidget {
+  const _ViewOnlyStopRow({required this.stop});
+
+  final PointsCardStop stop;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                stop.title,
+                textAlign: TextAlign.right,
+                style: AppTextStyles.arabicRegular12.copyWith(
+                  color: AppColors.gray950,
+                ),
+              ),
+              if (stop.subtitle != null && stop.subtitle!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  stop.subtitle!,
+                  textAlign: TextAlign.right,
+                  style: AppTextStyles.arabicRegular8.copyWith(
+                    color: AppColors.gray400,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        if (stop.showCollectCash) ...[
+          const SizedBox(width: 8),
+          const _CollectCashBadge(),
+        ],
+      ],
+    );
+  }
+}
+
+class _CollectCashBadge extends StatelessWidget {
+  const _CollectCashBadge();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.success50,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(AppAssets.pointsMoneyIcon, width: 10, height: 10),
+          const SizedBox(width: 4),
+          Text(
+            'اجمع الكاش',
+            style: AppTextStyles.arabicBold8.copyWith(
+              color: AppColors.success500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _PointItem {
@@ -129,7 +271,7 @@ class _PointItem {
 }
 
 class _DashedVerticalLine extends StatelessWidget {
-  const _DashedVerticalLine({required this.height});
+  const _DashedVerticalLine({this.height = 24});
 
   final double height;
 
@@ -139,7 +281,7 @@ class _DashedVerticalLine extends StatelessWidget {
       width: 20,
       height: height,
       child: CustomPaint(
-        painter: _DashedLinePainter(color: AppColors.primary500),
+        painter: const _DashedLinePainter(color: AppColors.primary500),
       ),
     );
   }

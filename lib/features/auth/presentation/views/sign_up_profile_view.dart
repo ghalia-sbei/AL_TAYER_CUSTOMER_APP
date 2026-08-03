@@ -70,10 +70,7 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
       case ProfileImagePickStatus.cancelled:
         return;
       case ProfileImagePickStatus.permissionDenied:
-        _showSnackBar(
-          result.message!,
-          type: AppSnackbarType.warning,
-        );
+        _showSnackBar(result.message!, type: AppSnackbarType.warning);
         openAppSettings();
       case ProfileImagePickStatus.failure:
         _showSnackBar(result.message!);
@@ -100,13 +97,16 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
                 previous.status != current.status ||
                 previous.errorMessage != current.errorMessage,
             listener: (context, state) {
-              if (state.errorMessage != null) {
+              if (state.status == SignUpProfileStatus.failure &&
+                  state.errorMessage != null) {
                 AppSnackbar.show(
                   context,
                   text: state.errorMessage!,
                   type: AppSnackbarType.error,
                 );
+                return;
               }
+
               if (state.status == SignUpProfileStatus.success) {
                 context.pushNamed(RouteNames.signUpPassword);
               }
@@ -191,8 +191,13 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
                       onPressed: state.isLoading
                           ? null
                           : () => context
-                              .read<SignUpProfileCubit>()
-                              .submitProfile(),
+                                .read<SignUpProfileCubit>()
+                                .submitProfile(
+                                  firstName: _firstNameController.text,
+                                  lastName: _lastNameController.text,
+                                  email: _emailController.text,
+                                  inviteCode: _inviteCodeController.text,
+                                ),
                     ),
                     const SizedBox(height: 24),
                   ],

@@ -37,4 +37,23 @@ class ApiEndpoints {
       '/v1/customer/places/$placeId';
   static const String placesReverseGeocode =
       '/v1/customer/places/reverse-geocode';
+
+  static const String favoriteDrivers = '/v1/customer/favorite-drivers';
+  static String favoriteDriver(int driverId) =>
+      '/v1/customer/favorite-drivers/$driverId';
+  static const String favoriteDriversByPhone =
+      '/v1/customer/favorite-drivers/by-phone';
+  static String customerDriver(int driverId) =>
+      '/v1/customer/drivers/$driverId';
+  static String customerDriverRatings(int driverId) =>
+      '/v1/customer/drivers/$driverId/ratings';
+
+  static const String customerReferral = '/v1/customer/referral';
+
+  static const String customerWallet = '/v1/customer/wallet';
+  static const String customerWalletTransactions =
+      '/v1/customer/wallet/transactions';
+
+  static const String customerCouponsMy = '/v1/customer/coupons/my';
+  static const String customerCouponsRedeem = '/v1/customer/coupons/redeem';
 }

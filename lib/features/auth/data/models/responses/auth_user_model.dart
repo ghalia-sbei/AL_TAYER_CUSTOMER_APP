@@ -6,8 +6,11 @@ class AuthUserModel {
     required this.referralCode,
     this.phoneNumber,
     this.email,
+    this.isEmailVerified,
     this.gender,
     this.birthDate,
+    this.profileLastUpdated,
+    this.passwordLastUpdated,
   });
 
   final String firstName;
@@ -16,8 +19,11 @@ class AuthUserModel {
   final String referralCode;
   final String? phoneNumber;
   final String? email;
+  final bool? isEmailVerified;
   final int? gender;
   final String? birthDate;
+  final String? profileLastUpdated;
+  final String? passwordLastUpdated;
 
   String get fullName {
     final parts = [
@@ -28,6 +34,12 @@ class AuthUserModel {
   }
 
   bool get hasAvatar => avatar.trim().isNotEmpty;
+
+  bool get hasEmail => email != null && email!.trim().isNotEmpty;
+
+  /// True when an email exists and the API reports it as unverified.
+  bool get showEmailUnverifiedWarning =>
+      hasEmail && isEmailVerified == false;
 
   String? get genderLabel {
     switch (gender) {
@@ -40,8 +52,29 @@ class AuthUserModel {
     }
   }
 
-  String? get birthDateDisplay {
-    final raw = birthDate;
+  /// Formats [birthDate] for UI (`dd/MM/yyyy`).
+  ///
+  /// ISO timestamps from the API (e.g. `2004-10-21T22:00:00.000000Z`) are
+  /// converted to local time so calendar days are not shifted by timezone.
+  String? get birthDateDisplay => _formatDateDisplay(birthDate);
+
+  String? get profileLastUpdatedDisplay {
+    final formatted = _formatDateDisplay(profileLastUpdated);
+    if (formatted == null) {
+      return null;
+    }
+    return 'آخر تعديل: $formatted';
+  }
+
+  String? get passwordLastUpdatedDisplay {
+    final formatted = _formatDateDisplay(passwordLastUpdated);
+    if (formatted == null) {
+      return null;
+    }
+    return 'آخر تعديل: $formatted';
+  }
+
+  static String? _formatDateDisplay(String? raw) {
     if (raw == null || raw.isEmpty) {
       return null;
     }
@@ -51,9 +84,10 @@ class AuthUserModel {
       return raw;
     }
 
-    final day = parsed.day.toString().padLeft(2, '0');
-    final month = parsed.month.toString().padLeft(2, '0');
-    return '$day/$month/${parsed.year}';
+    final local = parsed.toLocal();
+    final day = local.day.toString().padLeft(2, '0');
+    final month = local.month.toString().padLeft(2, '0');
+    return '$day/$month/${local.year}';
   }
 
   factory AuthUserModel.fromJson(Map<String, dynamic> json) {
@@ -64,9 +98,47 @@ class AuthUserModel {
       referralCode: json['referral_code'] as String? ?? '',
       phoneNumber: json['phone_number'] as String?,
       email: json['email'] as String?,
-      gender: json['gender'] as int?,
+      isEmailVerified: _parseBool(json['is_email_verified']),
+      gender: _parseGender(json['gender']),
       birthDate: json['birth_date'] as String?,
+      profileLastUpdated: json['profile_last_updated'] as String?,
+      passwordLastUpdated: json['password_last_updated'] as String?,
     );
+  }
+
+  static bool? _parseBool(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is bool) {
+      return value;
+    }
+    if (value is num) {
+      return value != 0;
+    }
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') {
+        return true;
+      }
+      if (normalized == 'false' || normalized == '0') {
+        return false;
+      }
+    }
+    return null;
+  }
+
+  static int? _parseGender(dynamic value) {
+    if (value == null) {
+      return null;
+    }
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return int.tryParse(value.toString());
   }
 
   Map<String, dynamic> toJson() => {
@@ -76,8 +148,13 @@ class AuthUserModel {
         'referral_code': referralCode,
         if (phoneNumber != null) 'phone_number': phoneNumber,
         if (email != null) 'email': email,
+        if (isEmailVerified != null) 'is_email_verified': isEmailVerified,
         if (gender != null) 'gender': gender,
         if (birthDate != null) 'birth_date': birthDate,
+        if (profileLastUpdated != null)
+          'profile_last_updated': profileLastUpdated,
+        if (passwordLastUpdated != null)
+          'password_last_updated': passwordLastUpdated,
       };
 
   AuthUserModel copyWith({
@@ -87,13 +164,19 @@ class AuthUserModel {
     String? referralCode,
     String? phoneNumber,
     String? email,
+    bool? isEmailVerified,
     int? gender,
     String? birthDate,
+    String? profileLastUpdated,
+    String? passwordLastUpdated,
     bool clearPhoneNumber = false,
     bool clearEmail = false,
+    bool clearIsEmailVerified = false,
     bool clearAvatar = false,
     bool clearGender = false,
     bool clearBirthDate = false,
+    bool clearProfileLastUpdated = false,
+    bool clearPasswordLastUpdated = false,
   }) {
     return AuthUserModel(
       firstName: firstName ?? this.firstName,
@@ -102,11 +185,25 @@ class AuthUserModel {
       referralCode: referralCode ?? this.referralCode,
       phoneNumber: clearPhoneNumber ? null : (phoneNumber ?? this.phoneNumber),
       email: clearEmail ? null : (email ?? this.email),
+      isEmailVerified: clearIsEmailVerified
+          ? null
+          : (isEmailVerified ?? this.isEmailVerified),
       gender: clearGender ? null : (gender ?? this.gender),
       birthDate: clearBirthDate ? null : (birthDate ?? this.birthDate),
+      profileLastUpdated: clearProfileLastUpdated
+          ? null
+          : (profileLastUpdated ?? this.profileLastUpdated),
+      passwordLastUpdated: clearPasswordLastUpdated
+          ? null
+          : (passwordLastUpdated ?? this.passwordLastUpdated),
     );
   }
 
+  /// Merges a (possibly partial) profile payload into this user.
+  ///
+  /// Update/delete avatar responses omit `gender`, `birth_date`, `email`, and
+  /// `phone_number`; those are preserved from the current session. An empty
+  /// [other.avatar] clears the avatar (API returns `null` after delete).
   AuthUserModel mergeProfile(AuthUserModel other) {
     return copyWith(
       firstName: other.firstName.isNotEmpty ? other.firstName : firstName,
@@ -116,8 +213,11 @@ class AuthUserModel {
           other.referralCode.isNotEmpty ? other.referralCode : referralCode,
       phoneNumber: other.phoneNumber ?? phoneNumber,
       email: other.email ?? email,
+      isEmailVerified: other.isEmailVerified ?? isEmailVerified,
       gender: other.gender ?? gender,
       birthDate: other.birthDate ?? birthDate,
+      profileLastUpdated: other.profileLastUpdated ?? profileLastUpdated,
+      passwordLastUpdated: other.passwordLastUpdated ?? passwordLastUpdated,
     );
   }
 }

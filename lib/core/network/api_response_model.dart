@@ -14,15 +14,30 @@ class ApiResponseModel<T> {
     T Function(Map<String, dynamic> json)? fromJsonT,
   }) {
     final rawData = json['data'];
+    T? parsedData;
+
+    if (rawData != null && fromJsonT != null && rawData is Map) {
+      parsedData = fromJsonT(Map<String, dynamic>.from(rawData));
+    }
 
     return ApiResponseModel<T>(
-      success: json['success'] as bool? ?? false,
+      success: _parseSuccess(json['success']),
       message: json['message'] as String? ?? '',
-      data: rawData == null
-          ? null
-          : fromJsonT != null && rawData is Map<String, dynamic>
-          ? fromJsonT(rawData)
-          : null,
+      data: parsedData,
     );
+  }
+
+  static bool _parseSuccess(dynamic value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is num) {
+      return value != 0;
+    }
+    if (value is String) {
+      final normalized = value.trim().toLowerCase();
+      return normalized == 'true' || normalized == '1';
+    }
+    return false;
   }
 }

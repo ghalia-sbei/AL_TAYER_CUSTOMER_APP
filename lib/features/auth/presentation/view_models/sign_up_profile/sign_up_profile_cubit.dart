@@ -37,8 +37,30 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
     );
   }
 
-  Future<void> submitProfile() async {
-    if (state.firstName.trim().isEmpty || state.lastName.trim().isEmpty) {
+  /// Continues signup only after required fields are valid and, when a referral
+  /// code is entered, [checkReferralCode] returns success.
+  Future<void> submitProfile({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String inviteCode,
+  }) async {
+    final trimmedFirstName = firstName.trim();
+    final trimmedLastName = lastName.trim();
+    final trimmedEmail = email.trim();
+    final referralCode = inviteCode.trim();
+
+    emit(
+      state.copyWith(
+        firstName: trimmedFirstName,
+        lastName: trimmedLastName,
+        email: trimmedEmail,
+        inviteCode: referralCode,
+        clearError: true,
+      ),
+    );
+
+    if (trimmedFirstName.isEmpty || trimmedLastName.isEmpty) {
       emit(
         state.copyWith(
           status: SignUpProfileStatus.failure,
@@ -52,13 +74,13 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
       state.copyWith(status: SignUpProfileStatus.loading, clearError: true),
     );
 
-    final referralCode = state.inviteCode.trim();
     if (referralCode.isNotEmpty) {
       final referralResult = await _authRepository.checkReferralCode(
         CheckReferralCodeRequestModel(referralCode: referralCode),
       );
 
-      final referralFailure = referralResult.fold((failure) => failure, (_) => null);
+      final referralFailure =
+          referralResult.fold((failure) => failure, (_) => null);
       if (referralFailure != null) {
         emit(
           state.copyWith(
@@ -71,13 +93,13 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
     }
 
     _signUpSessionService.saveProfile(
-      firstName: state.firstName.trim(),
-      lastName: state.lastName.trim(),
-      email: state.email.trim(),
+      firstName: trimmedFirstName,
+      lastName: trimmedLastName,
+      email: trimmedEmail,
       referralCode: referralCode,
       profileImagePath: state.profileImagePath,
     );
 
-    emit(state.copyWith(status: SignUpProfileStatus.success));
+    emit(state.copyWith(status: SignUpProfileStatus.success, clearError: true));
   }
 }

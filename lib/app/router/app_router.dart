@@ -43,11 +43,16 @@ import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cas
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_pay_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/my_wallet_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/top_up_view.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/view_models/my_wallet/my_wallet_cubit.dart';
 import 'package:al_tayer_customer_app/features/coupons/presentation/views/my_coupons_view.dart';
+import 'package:al_tayer_customer_app/features/coupons/presentation/view_models/my_coupons/my_coupons_cubit.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/views/my_favorite_drivers_view.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/views/driver_details_view.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/models/driver_details_args.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/driver_details/driver_details_cubit.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/my_favorite_drivers/my_favorite_drivers_cubit.dart';
 import 'package:al_tayer_customer_app/features/referral/presentation/views/referral_code_view.dart';
+import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_cubit.dart';
 import 'package:al_tayer_customer_app/features/notifications/presentation/views/notifications_view.dart';
 import 'package:al_tayer_customer_app/features/orders/presentation/views/my_orders_view.dart';
 import 'package:al_tayer_customer_app/features/orders/presentation/views/order_details_view.dart';
@@ -77,7 +82,6 @@ class AppRouter {
   AppRouter._();
 
   static final AuthSessionService _authSession = getIt<AuthSessionService>();
-  static const bool _devStartFromHome = true;
 
   static bool _isAuthRoute(String location) {
     return location == RoutePaths.login ||
@@ -87,17 +91,11 @@ class AppRouter {
   }
 
   static final GoRouter router = GoRouter(
-    // Temporarily start from Home during development.
-    initialLocation: _devStartFromHome ? RoutePaths.home : RoutePaths.login,
+    initialLocation: RoutePaths.login,
     refreshListenable: _authSession,
     redirect: (context, state) {
       final isAuthenticated = _authSession.isAuthenticated;
       final location = state.matchedLocation;
-
-      if (_devStartFromHome) {
-        // While designing Home, don't force auth redirects.
-        return null;
-      }
 
       if (!isAuthenticated && location == RoutePaths.home) {
         return RoutePaths.login;
@@ -332,15 +330,21 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.profile,
         name: RouteNames.profile,
-        builder: (context, state) => const ProfileView(),
-      ),
-      GoRoute(
-        path: RoutePaths.profilePersonalInfo,
-        name: RouteNames.profilePersonalInfo,
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<PersonalInfoCubit>(),
-          child: const PersonalInfoView(),
-        ),
+        builder: (context, state) {
+          final successMessage =
+              state.extra is String ? state.extra! as String : null;
+          return ProfileView(successSnackbarMessage: successMessage);
+        },
+        routes: [
+          GoRoute(
+            path: 'personal-info',
+            name: RouteNames.profilePersonalInfo,
+            builder: (context, state) => BlocProvider(
+              create: (_) => getIt<PersonalInfoCubit>(),
+              child: const PersonalInfoView(),
+            ),
+          ),
+        ],
       ),
       GoRoute(
         path: RoutePaths.profileChangePassword,
@@ -410,9 +414,15 @@ class AppRouter {
         builder: (context, state) {
           final isChange =
               state.uri.queryParameters['isChange']?.toLowerCase() == 'true';
+          final verifyExisting =
+              state.uri.queryParameters['verifyExisting']?.toLowerCase() ==
+                  'true';
           return BlocProvider(
             create: (_) => getIt<SetEmailOtpCubit>()..initialize(),
-            child: SetEmailOtpView(isChangeMode: isChange),
+            child: SetEmailOtpView(
+              isChangeMode: isChange,
+              verifyExisting: verifyExisting,
+            ),
           );
         },
       ),
@@ -455,7 +465,10 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.myWallet,
         name: RouteNames.myWallet,
-        builder: (context, state) => const MyWalletView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyWalletCubit>(),
+          child: const MyWalletView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.walletTopUp,
@@ -485,12 +498,18 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.myCoupons,
         name: RouteNames.myCoupons,
-        builder: (context, state) => const MyCouponsView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyCouponsCubit>(),
+          child: const MyCouponsView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.myFavoriteDrivers,
         name: RouteNames.myFavoriteDrivers,
-        builder: (context, state) => const MyFavoriteDriversView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyFavoriteDriversCubit>(),
+          child: const MyFavoriteDriversView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.driverDetails,
@@ -498,14 +517,20 @@ class AppRouter {
         builder: (context, state) {
           final args = state.extra is DriverDetailsArgs
               ? state.extra! as DriverDetailsArgs
-              : const DriverDetailsArgs(name: 'أحمد الهلالي');
-          return DriverDetailsView(args: args);
+              : const DriverDetailsArgs(driverId: 0);
+          return BlocProvider(
+            create: (_) => getIt<DriverDetailsCubit>(param1: args.driverId),
+            child: DriverDetailsView(args: args),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.referralCode,
         name: RouteNames.referralCode,
-        builder: (context, state) => const ReferralCodeView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<ReferralCubit>(),
+          child: const ReferralCodeView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.notifications,
@@ -570,8 +595,10 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.addCoupon,
         name: RouteNames.addCoupon,
-        builder: (context, state) =>
-            const MyCouponsView(mode: CouponsViewMode.addCoupon),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyCouponsCubit>(),
+          child: const MyCouponsView(mode: CouponsViewMode.addCoupon),
+        ),
       ),
       GoRoute(
         path: RoutePaths.reviewOrder,

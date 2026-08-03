@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:al_tayer_customer_app/core/errors/failure.dart';
 import 'package:al_tayer_customer_app/core/network/api_error_parser.dart';
 import 'package:al_tayer_customer_app/features/auth/data/models/responses/auth_user_model.dart';
@@ -9,6 +11,7 @@ import 'package:al_tayer_customer_app/features/profile/data/models/requests/chan
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_send_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_verify_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/update_profile_request_model.dart';
+import 'package:al_tayer_customer_app/features/profile/data/models/responses/update_profile_result.dart';
 import 'package:al_tayer_customer_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
@@ -29,15 +32,72 @@ class ProfileRepositoryImpl implements ProfileRepository {
   }
 
   @override
-  Future<Either<Failure, AuthUserModel>> updateProfile(
+  Future<Either<Failure, UpdateProfileResult>> updateProfile(
     UpdateProfileRequestModel request,
   ) async {
-    return _runProfileRequest(() => _remoteDataSource.updateProfile(request));
+    try {
+      final result = await _remoteDataSource.updateProfile(request);
+      final currentUser = _authSessionService.currentUser;
+
+      AuthUserModel updated;
+      if (currentUser != null && result.user != null) {
+        updated = currentUser.mergeProfile(result.user!);
+      } else if (currentUser != null) {
+        updated = currentUser;
+      } else if (result.user != null) {
+        updated = result.user!;
+      } else {
+        updated = AuthUserModel(
+          firstName: request.firstName,
+          lastName: request.lastName,
+          avatar: '',
+          referralCode: '',
+          gender: request.gender,
+          birthDate: request.birthDate,
+        );
+      }
+
+      updated = updated.copyWith(
+        firstName: request.firstName,
+        lastName: request.lastName,
+        gender: request.gender ?? updated.gender,
+        birthDate: (request.birthDate != null && request.birthDate!.isNotEmpty)
+            ? request.birthDate
+            : updated.birthDate,
+        profileLastUpdated: DateTime.now().toUtc().toIso8601String(),
+      );
+
+      await _authSessionService.updateUser(updated);
+
+      // Refresh in the background — never block the success/navigation path.
+      unawaited(getProfile());
+
+      return Right(
+        UpdateProfileResult(message: result.message, user: updated),
+      );
+    } on DioException catch (error) {
+      return Left(_mapDioError(error));
+    } catch (_) {
+      return const Left(ServerFailure());
+    }
   }
 
   @override
   Future<Either<Failure, AuthUserModel>> deleteAvatar() async {
-    return _runProfileRequest(_remoteDataSource.deleteAvatar);
+    try {
+      final response = await _remoteDataSource.deleteAvatar();
+      final currentUser = _authSessionService.currentUser;
+      final merged = (currentUser == null
+              ? response
+              : currentUser.mergeProfile(response))
+          .copyWith(clearAvatar: true);
+      await _authSessionService.updateUser(merged);
+      return Right(merged);
+    } on DioException catch (error) {
+      return Left(_mapDioError(error));
+    } catch (_) {
+      return const Left(ServerFailure());
+    }
   }
 
   @override

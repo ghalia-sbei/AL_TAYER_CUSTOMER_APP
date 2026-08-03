@@ -14,9 +14,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class SetEmailOtpView extends StatefulWidget {
-  const SetEmailOtpView({super.key, this.isChangeMode = false});
+  const SetEmailOtpView({
+    super.key,
+    this.isChangeMode = false,
+    this.verifyExisting = false,
+  });
 
   final bool isChangeMode;
+  final bool verifyExisting;
 
   @override
   State<SetEmailOtpView> createState() => _SetEmailOtpViewState();
@@ -44,6 +49,10 @@ class _SetEmailOtpViewState extends State<SetEmailOtpView> {
         if (!mounted) {
           return;
         }
+        if (widget.verifyExisting) {
+          context.goNamed(RouteNames.profile);
+          return;
+        }
         context.goNamed(
           RouteNames.profileSetEmail,
           queryParameters: {'isChange': widget.isChangeMode.toString()},
@@ -54,9 +63,11 @@ class _SetEmailOtpViewState extends State<SetEmailOtpView> {
 
   @override
   Widget build(BuildContext context) {
-    final appBarTitle = widget.isChangeMode
-        ? 'تغيير البريد الإلكتروني'
-        : 'تعيين بريد إلكتروني';
+    final appBarTitle = widget.verifyExisting
+        ? 'تأكيد البريد الإلكتروني'
+        : widget.isChangeMode
+            ? 'تغيير البريد الإلكتروني'
+            : 'تعيين بريد إلكتروني';
 
     return Directionality(
       textDirection: TextDirection.rtl,

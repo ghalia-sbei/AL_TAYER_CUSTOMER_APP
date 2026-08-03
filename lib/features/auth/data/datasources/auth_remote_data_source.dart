@@ -213,14 +213,23 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   void _ensureSuccess(dynamic data) {
+    if (data is! Map) {
+      throw DioException(
+        requestOptions: RequestOptions(path: ''),
+        message: 'حدث خطأ غير متوقع',
+      );
+    }
+
     final parsed = ApiResponseModel<void>.fromJson(
-      data as Map<String, dynamic>,
+      Map<String, dynamic>.from(data),
     );
 
     if (!parsed.success) {
       throw DioException(
         requestOptions: RequestOptions(path: ''),
-        message: parsed.message,
+        message: parsed.message.isNotEmpty
+            ? parsed.message
+            : 'حدث خطأ غير متوقع',
       );
     }
   }

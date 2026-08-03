@@ -10,12 +10,18 @@ import 'package:al_tayer_customer_app/core/widgets/custom_dialog.dart';
 import 'package:al_tayer_customer_app/core/widgets/profile_settings_card.dart';
 import 'package:al_tayer_customer_app/core/widgets/user_avatar.dart';
 import 'package:al_tayer_customer_app/features/auth/data/services/auth_session_service.dart';
+import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_send_otp_request_model.dart';
+import 'package:al_tayer_customer_app/features/profile/data/repositories/profile_repository.dart';
 import 'package:al_tayer_customer_app/features/profile/data/services/customer_profile_service.dart';
+import 'package:al_tayer_customer_app/features/profile/data/services/set_email_session_service.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class ProfileView extends StatefulWidget {
-  const ProfileView({super.key});
+  const ProfileView({super.key, this.successSnackbarMessage});
+
+  /// Shown once after returning from a successful profile update.
+  final String? successSnackbarMessage;
 
   @override
   State<ProfileView> createState() => _ProfileViewState();
@@ -34,18 +40,86 @@ class _ProfileViewState extends State<ProfileView> {
   void initState() {
     super.initState();
     _loadProfile();
+    final message = widget.successSnackbarMessage?.trim();
+    if (message != null && message.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) {
+          return;
+        }
+        AppSnackbar.show(context, text: message, type: AppSnackbarType.success);
+      });
+    }
   }
 
-  Future<void> _loadProfile() async {
-    final result = await _customerProfileService.ensureProfileLoaded();
+  Future<void> _openPersonalInfo() async {
+    await context.pushNamed(RouteNames.profilePersonalInfo);
+    if (!mounted) {
+      return;
+    }
+    await _loadProfile(force: true);
+  }
+
+  Future<void> _loadProfile({bool force = false}) async {
+    final result = await _customerProfileService.ensureProfileLoaded(
+      force: force,
+    );
     if (!mounted) {
       return;
     }
 
-    result.fold(
-      (failure) => AppSnackbar.showFailure(context, failure),
-      (_) {},
+    // Avoid replacing a success snackbar with a load error right after update.
+    result.fold((failure) {
+      if (!force) {
+        AppSnackbar.showFailure(context, failure);
+      }
+    }, (_) {});
+  }
+
+  Future<void> _openChangePassword() async {
+    await context.pushNamed(RouteNames.profileChangePassword);
+    if (!mounted) {
+      return;
+    }
+    await _loadProfile(force: true);
+  }
+
+  Future<void> _openEmailSettings({
+    required bool hasEmail,
+    required bool isEmailUnverified,
+    String? email,
+  }) async {
+    if (isEmailUnverified && email != null && email.trim().isNotEmpty) {
+      final trimmedEmail = email.trim();
+      getIt<SetEmailSessionService>().saveEmail(trimmedEmail);
+
+      final result = await getIt<ProfileRepository>().sendEmailOtp(
+        EmailSendOtpRequestModel(email: trimmedEmail),
+      );
+      if (!mounted) {
+        return;
+      }
+
+      result.fold(
+        (failure) => AppSnackbar.showFailure(context, failure),
+        (_) => context.pushNamed(
+          RouteNames.profileSetEmailOtp,
+          queryParameters: const {
+            'isChange': 'false',
+            'verifyExisting': 'true',
+          },
+        ),
+      );
+      return;
+    }
+
+    await context.pushNamed(
+      RouteNames.profileSetEmail,
+      queryParameters: {'isChange': hasEmail.toString()},
     );
+    if (!mounted) {
+      return;
+    }
+    await _loadProfile(force: true);
   }
 
   static void _showDeleteAccountDialog(BuildContext context) {
@@ -70,7 +144,16 @@ class _ProfileViewState extends State<ProfileView> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.gray100,
-        appBar: const AppBarHome(),
+        appBar: AppBarTitleBack(
+          title: 'الملف الشخصي',
+          onBackPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.goNamed(RouteNames.home);
+            }
+          },
+        ),
         body: SafeArea(
           child: ListenableBuilder(
             listenable: Listenable.merge([
@@ -84,7 +167,11 @@ class _ProfileViewState extends State<ProfileView> {
                   : _defaultName;
               final phoneNumber = user?.phoneNumber;
               final email = user?.email;
-              final hasEmail = email != null && email.isNotEmpty;
+              final hasEmail = user?.hasEmail == true;
+              final isEmailUnverified =
+                  user?.showEmailUnverifiedWarning == true;
+              final profileLastUpdated = user?.profileLastUpdatedDisplay;
+              final passwordLastUpdated = user?.passwordLastUpdatedDisplay;
 
               if (_customerProfileService.isLoading && user == null) {
                 return const Center(child: CircularProgressIndicator());
@@ -107,22 +194,20 @@ class _ProfileViewState extends State<ProfileView> {
                     const SizedBox(height: 30),
                     ProfileSettingsCard(
                       title: 'المعلومات الشخصية',
-                      subtitle: 'آخر تعديل: 17/07/2026',
-                      showSubtitle: true,
+                      subtitle: profileLastUpdated,
+                      showSubtitle: profileLastUpdated != null,
                       hasIcon: true,
                       iconAsset: AppAssets.profilePersonalInfoIcon,
-                      onTap: () =>
-                          context.pushNamed(RouteNames.profilePersonalInfo),
+                      onTap: _openPersonalInfo,
                     ),
                     const SizedBox(height: 8),
                     ProfileSettingsCard(
                       title: 'تغيير كلمة المرور',
-                      subtitle: 'آخر تعديل: 17/07/2026',
-                      showSubtitle: true,
+                      subtitle: passwordLastUpdated,
+                      showSubtitle: passwordLastUpdated != null,
                       hasIcon: true,
                       iconAsset: AppAssets.profilePasswordIcon,
-                      onTap: () =>
-                          context.pushNamed(RouteNames.profileChangePassword),
+                      onTap: _openChangePassword,
                     ),
                     const SizedBox(height: 8),
                     ProfileSettingsCard(
@@ -137,7 +222,9 @@ class _ProfileViewState extends State<ProfileView> {
                     ),
                     const SizedBox(height: 8),
                     ProfileSettingsCard(
-                      title: hasEmail
+                      title: isEmailUnverified
+                          ? 'بريد مو مؤكد'
+                          : hasEmail
                           ? 'تغيير البريد الإلكتروني'
                           : 'تعيين البريد الإلكتروني',
                       subtitle: hasEmail
@@ -146,12 +233,15 @@ class _ProfileViewState extends State<ProfileView> {
                       showSubtitle: true,
                       hasIcon: true,
                       iconAsset: AppAssets.profileEmailIcon,
-                      trailing: hasEmail
+                      trailing: isEmailUnverified
+                          ? ProfileSettingsCardTrailing.warning
+                          : hasEmail
                           ? ProfileSettingsCardTrailing.arrow
                           : ProfileSettingsCardTrailing.add,
-                      onTap: () => context.pushNamed(
-                        RouteNames.profileSetEmail,
-                        queryParameters: {'isChange': hasEmail.toString()},
+                      onTap: () => _openEmailSettings(
+                        hasEmail: hasEmail,
+                        isEmailUnverified: isEmailUnverified,
+                        email: email,
                       ),
                     ),
                     const SizedBox(height: 30),
@@ -194,7 +284,10 @@ class _ProfileHeader extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        UserAvatar(imageUrl: imageUrl, size: _ProfileViewState._profileImageSize),
+        UserAvatar(
+          imageUrl: imageUrl,
+          size: _ProfileViewState._profileImageSize,
+        ),
         const SizedBox(height: 12),
         Text(
           name,

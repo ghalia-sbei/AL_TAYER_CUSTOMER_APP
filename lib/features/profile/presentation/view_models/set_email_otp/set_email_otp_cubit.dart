@@ -63,24 +63,26 @@ class SetEmailOtpCubit extends Cubit<SetEmailOtpState> {
       EmailVerifyOtpRequestModel(email: email, otp: state.otp.trim()),
     );
 
-    result.fold(
-      (failure) => emit(
+    final failure = result.fold((f) => f, (_) => null);
+    if (failure != null) {
+      emit(
         state.copyWith(
           status: SetEmailOtpStatus.failure,
           errorMessage: failure.message,
         ),
-      ),
-      (_) async {
-        final currentUser = _authSessionService.currentUser;
-        if (currentUser != null) {
-          await _authSessionService.updateUser(
-            currentUser.copyWith(email: email),
-          );
-        }
-        _setEmailSessionService.clear();
-        emit(state.copyWith(status: SetEmailOtpStatus.success));
-      },
-    );
+      );
+      return;
+    }
+
+    // Verify response has data: null — apply the verified email to the session.
+    final currentUser = _authSessionService.currentUser;
+    if (currentUser != null) {
+      await _authSessionService.updateUser(
+        currentUser.copyWith(email: email, isEmailVerified: true),
+      );
+    }
+    _setEmailSessionService.clear();
+    emit(state.copyWith(status: SetEmailOtpStatus.success));
   }
 
   Future<void> resendOtp() async {

@@ -34,6 +34,23 @@ import 'package:al_tayer_customer_app/features/locations/data/repositories/locat
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_cubit.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_cubit.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/datasources/favorite_drivers_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/repositories/favorite_drivers_repository.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/repositories/favorite_drivers_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/driver_details/driver_details_cubit.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/my_favorite_drivers/my_favorite_drivers_cubit.dart';
+import 'package:al_tayer_customer_app/features/referral/data/datasources/referral_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/referral/data/repositories/referral_repository.dart';
+import 'package:al_tayer_customer_app/features/referral/data/repositories/referral_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_cubit.dart';
+import 'package:al_tayer_customer_app/features/wallet/data/datasources/wallet_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/wallet/data/repositories/wallet_repository.dart';
+import 'package:al_tayer_customer_app/features/wallet/data/repositories/wallet_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/wallet/presentation/view_models/my_wallet/my_wallet_cubit.dart';
+import 'package:al_tayer_customer_app/features/coupons/data/datasources/coupons_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/coupons/data/repositories/coupons_repository.dart';
+import 'package:al_tayer_customer_app/features/coupons/data/repositories/coupons_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/coupons/presentation/view_models/my_coupons/my_coupons_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
@@ -76,6 +93,32 @@ Future<void> setupServiceLocator() async {
     )
     ..registerLazySingleton<LocationsRepository>(
       () => LocationsRepositoryImpl(getIt<LocationsRemoteDataSource>()),
+    )
+    ..registerLazySingleton<FavoriteDriversRemoteDataSource>(
+      () => FavoriteDriversRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<FavoriteDriversRepository>(
+      () => FavoriteDriversRepositoryImpl(
+        getIt<FavoriteDriversRemoteDataSource>(),
+      ),
+    )
+    ..registerLazySingleton<ReferralRemoteDataSource>(
+      () => ReferralRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<ReferralRepository>(
+      () => ReferralRepositoryImpl(getIt<ReferralRemoteDataSource>()),
+    )
+    ..registerLazySingleton<WalletRemoteDataSource>(
+      () => WalletRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<WalletRepository>(
+      () => WalletRepositoryImpl(getIt<WalletRemoteDataSource>()),
+    )
+    ..registerLazySingleton<CouponsRemoteDataSource>(
+      () => CouponsRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<CouponsRepository>(
+      () => CouponsRepositoryImpl(getIt<CouponsRemoteDataSource>()),
     )
     ..registerLazySingleton<ProfileRepository>(
       () => ProfileRepositoryImpl(
@@ -178,7 +221,19 @@ Future<void> setupServiceLocator() async {
         getIt<LocationsRepository>(),
         args: args ?? const LocationFormArgs(),
       ),
-    );
+    )
+    ..registerFactory(
+      () => MyFavoriteDriversCubit(getIt<FavoriteDriversRepository>()),
+    )
+    ..registerFactoryParam<DriverDetailsCubit, int, void>(
+      (driverId, _) => DriverDetailsCubit(
+        getIt<FavoriteDriversRepository>(),
+        driverId: driverId,
+      ),
+    )
+    ..registerFactory(() => ReferralCubit(getIt<ReferralRepository>()))
+    ..registerFactory(() => MyWalletCubit(getIt<WalletRepository>()))
+    ..registerFactory(() => MyCouponsCubit(getIt<CouponsRepository>()));
 
   await getIt<AuthSessionService>().initialize();
 }

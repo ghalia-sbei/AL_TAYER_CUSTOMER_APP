@@ -8,12 +8,13 @@ import 'package:al_tayer_customer_app/features/profile/data/models/requests/chan
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_send_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_verify_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/update_profile_request_model.dart';
+import 'package:al_tayer_customer_app/features/profile/data/models/responses/update_profile_result.dart';
 import 'package:dio/dio.dart';
 
 abstract class ProfileRemoteDataSource {
   Future<AuthUserModel> getProfile();
 
-  Future<AuthUserModel> updateProfile(UpdateProfileRequestModel request);
+  Future<UpdateProfileResult> updateProfile(UpdateProfileRequestModel request);
 
   Future<AuthUserModel> deleteAvatar();
 
@@ -38,11 +39,13 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
   @override
   Future<AuthUserModel> getProfile() async {
     final response = await _dio.get(ApiEndpoints.customerProfile);
-    return _parseProfileResponse(response.data);
+    return _parseRequiredProfile(response.data);
   }
 
   @override
-  Future<AuthUserModel> updateProfile(UpdateProfileRequestModel request) async {
+  Future<UpdateProfileResult> updateProfile(
+    UpdateProfileRequestModel request,
+  ) async {
     final formMap = <String, dynamic>{
       'first_name': request.firstName,
       'last_name': request.lastName,
@@ -53,19 +56,35 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
         'avatar': await MultipartFile.fromFile(request.avatarPath!),
     };
 
+    // Do not set Content-Type manually — Dio must add the multipart boundary.
     final response = await _dio.post(
       ApiEndpoints.customerProfile,
       data: FormData.fromMap(formMap),
-      options: Options(contentType: 'multipart/form-data'),
     );
 
-    return _parseProfileResponse(response.data);
+    final parsed = _parseApiResponse(response.data);
+    return UpdateProfileResult(
+      message: parsed.message.isNotEmpty
+          ? parsed.message
+          : 'تم تحديث ملفك الشخصي بنجاح.',
+      user: parsed.data,
+    );
   }
 
   @override
   Future<AuthUserModel> deleteAvatar() async {
     final response = await _dio.delete(ApiEndpoints.customerProfileAvatar);
-    return _parseProfileResponse(response.data);
+    final parsed = _parseApiResponse(response.data);
+    if (parsed.data != null) {
+      return parsed.data!;
+    }
+    // DELETE may also return data: null — caller merges into session.
+    return const AuthUserModel(
+      firstName: '',
+      lastName: '',
+      avatar: '',
+      referralCode: '',
+    );
   }
 
   @override
@@ -115,32 +134,61 @@ class ProfileRemoteDataSourceImpl implements ProfileRemoteDataSource {
     _ensureSuccess(response.data);
   }
 
-  AuthUserModel _parseProfileResponse(dynamic data) {
-    final parsed = ApiResponseModel<AuthUserModel>.fromJson(
-      data as Map<String, dynamic>,
-      fromJsonT: AuthUserModel.fromJson,
-    );
-
-    if (!parsed.success || parsed.data == null) {
+  AuthUserModel _parseRequiredProfile(dynamic data) {
+    final parsed = _parseApiResponse(data);
+    if (parsed.data == null) {
       throw DioException(
         requestOptions: RequestOptions(path: ''),
-        message: parsed.message,
+        message: 'حدث خطأ غير متوقع',
       );
     }
-
     return parsed.data!;
   }
 
+  ApiResponseModel<AuthUserModel> _parseApiResponse(dynamic data) {
+    if (data is! Map) {
+      throw DioException(
+        requestOptions: RequestOptions(path: ''),
+        message: 'حدث خطأ غير متوقع',
+      );
+    }
+
+    final parsed = ApiResponseModel<AuthUserModel>.fromJson(
+      Map<String, dynamic>.from(data),
+      fromJsonT: AuthUserModel.fromJson,
+    );
+
+    if (!parsed.success) {
+      throw DioException(
+        requestOptions: RequestOptions(path: ''),
+        message: parsed.message.isNotEmpty
+            ? parsed.message
+            : 'حدث خطأ غير متوقع',
+      );
+    }
+
+    return parsed;
+  }
+
   void _ensureSuccess(dynamic data) {
+    if (data is! Map) {
+      throw DioException(
+        requestOptions: RequestOptions(path: ''),
+        message: 'حدث خطأ غير متوقع',
+      );
+    }
+
     final parsed = ApiResponseModel<void>.fromJson(
-      data as Map<String, dynamic>,
+      Map<String, dynamic>.from(data),
       fromJsonT: (_) {},
     );
 
     if (!parsed.success) {
       throw DioException(
         requestOptions: RequestOptions(path: ''),
-        message: parsed.message,
+        message: parsed.message.isNotEmpty
+            ? parsed.message
+            : 'حدث خطأ غير متوقع',
       );
     }
   }

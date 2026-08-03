@@ -2,6 +2,7 @@ import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/features/coupons/data/models/responses/coupon_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -9,7 +10,9 @@ class CouponCard extends StatelessWidget {
   const CouponCard({
     super.key,
     required this.code,
-    required this.discountPercent,
+    required this.discountType,
+    required this.discountDisplay,
+    required this.discountUnitLabel,
     required this.expiryDateLabel,
     this.isExpired = false,
     this.showButton = false,
@@ -17,7 +20,9 @@ class CouponCard extends StatelessWidget {
   });
 
   final String code;
-  final int discountPercent;
+  final CouponDiscountType discountType;
+  final String discountDisplay;
+  final String discountUnitLabel;
   final String expiryDateLabel;
   final bool isExpired;
   final bool showButton;
@@ -27,17 +32,29 @@ class CouponCard extends StatelessWidget {
   static const double _notchRadius = 10;
   static const double _cardRadius = 16;
   static const double _cardHeight = 100;
+  static const double _expiredCardHeight = 100;
+
+  bool get _isFixed => discountType == CouponDiscountType.fixed;
+
+  double get _height => isExpired ? _expiredCardHeight : _cardHeight;
 
   Color get _themeColor {
     if (isExpired) return AppColors.gray300;
-    if (discountPercent >= 30) return AppColors.accent500;
+    if (_isFixed) return AppColors.accent500;
     return AppColors.primary500;
+  }
+
+  Color get _pressedColor {
+    if (_isFixed) return AppColors.accent600;
+    return AppColors.primary600;
   }
 
   String get _dateText {
     if (isExpired) {
+      if (expiryDateLabel.isEmpty) return 'منتهي الصلاحية';
       return 'انتهت صلاحيته بتاريخ $expiryDateLabel';
     }
+    if (expiryDateLabel.isEmpty) return 'صالح بدون تاريخ انتهاء';
     return 'صالح لغاية $expiryDateLabel';
   }
 
@@ -49,7 +66,7 @@ class CouponCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(_cardRadius),
       ),
       child: SizedBox(
-        height: _cardHeight,
+        height: _height,
         child: Row(
           textDirection: TextDirection.ltr,
           children: [
@@ -62,7 +79,12 @@ class CouponCard extends StatelessWidget {
                   ),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    isExpired ? 10 : 12,
+                    14,
+                    isExpired ? 10 : 12,
+                  ),
                   child: Directionality(
                     textDirection: TextDirection.rtl,
                     child: Column(
@@ -135,9 +157,7 @@ class CouponCard extends StatelessWidget {
                                 horizontalPadding: 18,
                                 borderRadius: 6,
                                 backgroundColor: theme,
-                                pressedBackgroundColor: discountPercent >= 30
-                                    ? AppColors.accent600
-                                    : AppColors.primary600,
+                                pressedBackgroundColor: _pressedColor,
                                 textStyle: AppTextStyles.arabicBold14.copyWith(
                                   color: AppColors.white,
                                 ),
@@ -159,20 +179,23 @@ class CouponCard extends StatelessWidget {
               ),
               child: SizedBox(
                 width: _discountWidth,
-                height: _cardHeight,
+                height: _height,
                 child: ColoredBox(
                   color: theme,
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        '$discountPercent%',
+                        discountDisplay,
                         style: AppTextStyles.arabicBold28.copyWith(
                           color: AppColors.gray50,
+                          fontSize: discountDisplay.length > 5
+                              ? (isExpired ? 18 : 20)
+                              : (isExpired ? 24 : 28),
                         ),
                       ),
                       Text(
-                        'خصم',
+                        discountUnitLabel,
                         style: AppTextStyles.arabicBold12.copyWith(
                           color: AppColors.gray50,
                         ),

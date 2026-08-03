@@ -57,6 +57,7 @@ class PersonalInfoCubit extends Cubit<PersonalInfoState> {
       state.copyWith(
         status: PersonalInfoStatus.loading,
         clearError: true,
+        clearSuccessMessage: true,
       ),
     );
 
@@ -77,10 +78,11 @@ class PersonalInfoCubit extends Cubit<PersonalInfoState> {
           errorMessage: failure.message,
         ),
       ),
-      (_) => emit(
+      (updateResult) => emit(
         state.copyWith(
           status: PersonalInfoStatus.success,
           completedAction: PersonalInfoAction.update,
+          successMessage: updateResult.message,
           clearError: true,
         ),
       ),
@@ -122,6 +124,7 @@ class PersonalInfoCubit extends Cubit<PersonalInfoState> {
         status: PersonalInfoStatus.initial,
         completedAction: PersonalInfoAction.none,
         clearError: true,
+        clearSuccessMessage: true,
       ),
     );
   }

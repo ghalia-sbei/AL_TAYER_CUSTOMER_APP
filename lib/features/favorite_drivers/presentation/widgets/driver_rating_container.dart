@@ -58,20 +58,22 @@ class DriverRatingContainer extends StatelessWidget {
               color: AppColors.gray950,
             ),
           ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.accent50,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              licenseTag,
-              style: AppTextStyles.arabicBold10.copyWith(
-                color: AppColors.accent500,
+          if (licenseTag.trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: AppColors.accent50,
+                borderRadius: BorderRadius.circular(6),
+              ),
+              child: Text(
+                licenseTag,
+                style: AppTextStyles.arabicBold10.copyWith(
+                  color: AppColors.accent500,
+                ),
               ),
             ),
-          ),
+          ],
           const SizedBox(height: 20),
           SizedBox(
             width: double.infinity,

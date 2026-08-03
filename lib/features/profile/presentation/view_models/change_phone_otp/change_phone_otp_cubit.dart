@@ -70,24 +70,27 @@ class ChangePhoneOtpCubit extends Cubit<ChangePhoneOtpState> {
       ),
     );
 
-    result.fold(
-      (failure) => emit(
+    final failure = result.fold((f) => f, (_) => null);
+    if (failure != null) {
+      emit(
         state.copyWith(
           status: ChangePhoneOtpStatus.failure,
           errorMessage: failure.message,
         ),
-      ),
-      (_) async {
-        final currentUser = _authSessionService.currentUser;
-        if (currentUser != null) {
-          await _authSessionService.updateUser(
-            currentUser.copyWith(phoneNumber: phoneNumber),
-          );
-        }
-        _changePhoneSessionService.clear();
-        emit(state.copyWith(status: ChangePhoneOtpStatus.success));
-      },
-    );
+      );
+      return;
+    }
+
+    // Verify response has data: null — phone is not on GET profile, so update
+    // the session locally with the verified number.
+    final currentUser = _authSessionService.currentUser;
+    if (currentUser != null) {
+      await _authSessionService.updateUser(
+        currentUser.copyWith(phoneNumber: phoneNumber),
+      );
+    }
+    _changePhoneSessionService.clear();
+    emit(state.copyWith(status: ChangePhoneOtpStatus.success));
   }
 
   Future<void> resendOtp() async {

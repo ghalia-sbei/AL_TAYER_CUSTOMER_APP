@@ -1,4 +1,5 @@
 import 'package:al_tayer_customer_app/app/di/service_locator.dart';
+import 'package:al_tayer_customer_app/app/router/route_names.dart';
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/services/profile_image_picker_service.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
@@ -37,7 +38,7 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
 
   String? _profileImagePath;
   var _isPickingImage = false;
-  var _didPopulateFromSession = false;
+  var _removeRemoteAvatar = false;
 
   @override
   void initState() {
@@ -71,15 +72,18 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
     _birthDateController.text = user.birthDateDisplay ?? '';
     _genderController.text = user.genderLabel ?? '';
 
-    if (!_didPopulateFromSession) {
-      _didPopulateFromSession = true;
-      if (mounted) {
-        setState(() {});
-      }
+    if (mounted) {
+      setState(() {});
     }
   }
 
-  bool get _hasRemoteAvatar => _authSession.currentUser?.hasAvatar == true;
+  bool get _hasRemoteAvatar =>
+      !_removeRemoteAvatar &&
+      (_authSession.currentUser?.hasAvatar ?? false);
+
+  bool get _hasDisplayedAvatar =>
+      (_profileImagePath != null && _profileImagePath!.isNotEmpty) ||
+      _hasRemoteAvatar;
 
   Future<void> _pickProfileImage() async {
     if (_isPickingImage) {
@@ -98,7 +102,10 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
 
     switch (result.status) {
       case ProfileImagePickStatus.success:
-        setState(() => _profileImagePath = result.path);
+        setState(() {
+          _profileImagePath = result.path;
+          _removeRemoteAvatar = false;
+        });
       case ProfileImagePickStatus.cancelled:
         return;
       case ProfileImagePickStatus.permissionDenied:
@@ -117,7 +124,16 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
     }
   }
 
-  Future<void> _confirmDeleteAvatar() async {
+  Future<void> _onClearAvatar() async {
+    if (_profileImagePath != null && _profileImagePath!.isNotEmpty) {
+      setState(() => _profileImagePath = null);
+      return;
+    }
+
+    if (!_hasRemoteAvatar) {
+      return;
+    }
+
     await CustomDialog.show(
       context: context,
       title: 'حذف الصورة؟',
@@ -129,6 +145,7 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
       secondaryForegroundColor: AppColors.white,
       onPrimaryPressed: () {},
       onSecondaryPressed: () {
+        setState(() => _removeRemoteAvatar = true);
         context.read<PersonalInfoCubit>().deleteAvatar();
       },
     );
@@ -211,71 +228,66 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
             listener: (context, state) {
               if (state.status == PersonalInfoStatus.failure &&
                   state.errorMessage != null) {
+                setState(() => _removeRemoteAvatar = false);
                 AppSnackbar.show(
                   context,
                   text: state.errorMessage!,
                   type: AppSnackbarType.error,
                 );
+                return;
               }
 
-              if (state.status == PersonalInfoStatus.success) {
-                final message = state.completedAction ==
-                        PersonalInfoAction.deleteAvatar
-                    ? 'تم حذف الصورة بنجاح'
-                    : 'تم حفظ التعديلات بنجاح';
+              if (state.status == PersonalInfoStatus.success &&
+                  state.completedAction == PersonalInfoAction.update) {
+                final message = (state.successMessage?.trim().isNotEmpty == true)
+                    ? state.successMessage!.trim()
+                    : 'تم تحديث ملفك الشخصي بنجاح.';
 
-                if (state.completedAction == PersonalInfoAction.update) {
-                  setState(() => _profileImagePath = null);
-                }
+                // Replace stack with profile and pass the API message for the
+                // green snackbar — more reliable than pop with sibling routes.
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!context.mounted) {
+                    return;
+                  }
+                  context.goNamed(RouteNames.profile, extra: message);
+                });
+                return;
+              }
 
-                AppSnackbar.show(
-                  context,
-                  text: message,
-                  type: AppSnackbarType.success,
-                );
+              if (state.status == PersonalInfoStatus.success &&
+                  state.completedAction == PersonalInfoAction.deleteAvatar) {
+                setState(() {
+                  _profileImagePath = null;
+                  _removeRemoteAvatar = true;
+                });
                 context.read<PersonalInfoCubit>().resetStatus();
               }
             },
             builder: (context, state) {
-              final user = _authSession.currentUser;
-              final showDeleteAvatar =
-                  _profileImagePath == null && _hasRemoteAvatar;
+              final displayedRemoteUrl =
+                  _hasRemoteAvatar ? _authSession.currentUser?.avatar : null;
 
               return SingleChildScrollView(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        ProfilePhotoPicker(
-                          imagePath: _profileImagePath,
-                          imageUrl: _profileImagePath == null
-                              ? user?.avatar
-                              : null,
-                          onTap: state.isLoading || state.isDeletingAvatar
-                              ? null
-                              : _pickProfileImage,
-                        ),
-                        if (showDeleteAvatar) ...[
-                          const SizedBox(width: 12),
-                          IconButton(
-                            onPressed: state.isDeletingAvatar
-                                ? null
-                                : _confirmDeleteAvatar,
-                            icon: Icon(
-                              Icons.delete_outline,
-                              color: state.isDeletingAvatar
-                                  ? AppColors.gray400
-                                  : AppColors.error500,
-                              size: 28,
-                            ),
-                          ),
-                        ],
-                      ],
+                    ProfilePhotoPicker(
+                      imagePath: _profileImagePath,
+                      imageUrl:
+                          _profileImagePath == null ? displayedRemoteUrl : null,
+                      onTap: state.isLoading || state.isDeletingAvatar
+                          ? null
+                          : _pickProfileImage,
+                      onClear: !_hasDisplayedAvatar ||
+                              state.isLoading ||
+                              state.isDeletingAvatar
+                          ? null
+                          : _onClearAvatar,
                     ),
                     const SizedBox(height: 24),
                     Row(
@@ -324,7 +336,9 @@ class _PersonalInfoViewState extends State<PersonalInfoView> {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isLoading || state.isDeletingAvatar
                           ? null
-                          : () => context.read<PersonalInfoCubit>().submitProfile(
+                          : () => context
+                              .read<PersonalInfoCubit>()
+                              .submitProfile(
                                 firstName: _firstNameController.text,
                                 lastName: _lastNameController.text,
                                 genderLabel: _genderController.text,

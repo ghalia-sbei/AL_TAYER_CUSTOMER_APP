@@ -12,41 +12,93 @@ class ProfilePhotoPicker extends StatelessWidget {
     this.imagePath,
     this.imageUrl,
     this.onTap,
+    this.onClear,
   });
 
   final String? imagePath;
   final String? imageUrl;
   final VoidCallback? onTap;
 
+  /// Shown as an X on the top-right whenever an image is displayed.
+  final VoidCallback? onClear;
+
   static const double _size = 140;
   static const double _radius = 16;
   static const double _badgeSize = 40;
+  static const double _clearSize = 28;
 
-  bool get _hasImage =>
-      (imagePath != null && imagePath!.isNotEmpty) ||
-      (imageUrl != null && imageUrl!.isNotEmpty);
+  bool get _hasLocalImage => imagePath != null && imagePath!.isNotEmpty;
+
+  bool get _hasRemoteImage => imageUrl != null && imageUrl!.trim().isNotEmpty;
+
+  bool get _hasImage => _hasLocalImage || _hasRemoteImage;
 
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(_radius),
-          child: Ink(
-            width: _size,
-            height: _size,
-            decoration: BoxDecoration(
-              color: AppColors.gray50,
-              borderRadius: BorderRadius.circular(_radius),
-              border: Border.all(
-                color: _hasImage ? AppColors.accent500 : AppColors.gray200,
-                width: 2,
+      child: SizedBox(
+        width: _size,
+        height: _size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onTap,
+                  borderRadius: BorderRadius.circular(_radius),
+                  child: Ink(
+                    decoration: BoxDecoration(
+                      color: AppColors.gray50,
+                      borderRadius: BorderRadius.circular(_radius),
+                      border: Border.all(
+                        color:
+                            _hasImage ? AppColors.accent500 : AppColors.gray200,
+                        width: 2,
+                      ),
+                    ),
+                    child:
+                        _hasImage ? _buildImageContent() : _buildPlaceholder(),
+                  ),
+                ),
               ),
             ),
-            child: _hasImage ? _buildImageContent() : _buildPlaceholder(),
-          ),
+            if (onClear != null && _hasImage)
+              Positioned(
+                top: -6,
+                right: -6,
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onClear,
+                    customBorder: const CircleBorder(),
+                    child: Container(
+                      width: _clearSize,
+                      height: _clearSize,
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.gray200),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.gray950.withValues(alpha: 0.12),
+                            blurRadius: 4,
+                            offset: const Offset(0, 1),
+                          ),
+                        ],
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.close,
+                        size: 16,
+                        color: AppColors.gray700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );
@@ -92,7 +144,7 @@ class ProfilePhotoPicker extends StatelessWidget {
       children: [
         ClipRRect(
           borderRadius: BorderRadius.circular(_radius),
-          child: imagePath != null && imagePath!.isNotEmpty
+          child: _hasLocalImage
               ? Image.file(
                   File(imagePath!),
                   width: _size,

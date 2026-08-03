@@ -6,12 +6,13 @@ import 'package:al_tayer_customer_app/features/profile/data/models/requests/chan
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_send_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/email_verify_otp_request_model.dart';
 import 'package:al_tayer_customer_app/features/profile/data/models/requests/update_profile_request_model.dart';
+import 'package:al_tayer_customer_app/features/profile/data/models/responses/update_profile_result.dart';
 import 'package:dartz/dartz.dart';
 
 abstract class ProfileRepository {
   Future<Either<Failure, AuthUserModel>> getProfile();
 
-  Future<Either<Failure, AuthUserModel>> updateProfile(
+  Future<Either<Failure, UpdateProfileResult>> updateProfile(
     UpdateProfileRequestModel request,
   );
 

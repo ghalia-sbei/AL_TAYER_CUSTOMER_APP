@@ -74,7 +74,7 @@ class OtpVerificationView extends StatelessWidget {
                       size: AppButtonSize.large,
                       isExpanded: true,
                       textStyle: AppTextStyles.arabicBold18,
-                      onPressed: state.isLoading
+                      onPressed: state.isLoading || !state.isOtpComplete
                           ? null
                           : () => context
                                 .read<OtpVerificationCubit>()

@@ -33,6 +33,15 @@ class ReferralCubit extends Cubit<ReferralState> {
     );
   }
 
+  Future<void> ensureLoaded() async {
+    if (state.info != null || state.isLoading) return;
+    await load();
+  }
+
+  void reset() {
+    emit(const ReferralState());
+  }
+
   void clearError() {
     emit(state.copyWith(clearError: true));
   }

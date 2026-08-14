@@ -383,35 +383,6 @@ class AppBarLogoOnly extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// 6) MTN icon centered + back button (right)
-class AppBarMtnBack extends StatelessWidget implements PreferredSizeWidget {
-  const AppBarMtnBack({
-    super.key,
-    this.onBackPressed,
-    this.backgroundColor = AppColors.gray50,
-  });
-
-  final VoidCallback? onBackPressed;
-  final Color backgroundColor;
-
-  @override
-  Size get preferredSize => const Size.fromHeight(86);
-
-  @override
-  Widget build(BuildContext context) {
-    return AppBarTop(
-      height: 86,
-      backgroundColor: backgroundColor,
-      titleWidget: AppBarIcon(
-        assetPath: AppAssets.mtnIcon,
-        size: 80,
-        colorize: false,
-      ),
-      trailing: AppBackIconButton(onPressed: onBackPressed),
-    );
-  }
-}
-
 /// 7) Home: left icon + centered logo + right icon
 class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
   const AppBarHome({super.key, this.onMenuPressed, this.onNotificationPressed});

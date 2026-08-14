@@ -1,7 +1,9 @@
 import 'package:al_tayer_customer_app/features/locations/data/models/requests/create_address_request_model.dart';
 import 'package:al_tayer_customer_app/features/locations/data/models/requests/update_address_request_model.dart';
+import 'package:al_tayer_customer_app/features/locations/data/models/responses/saved_address_model.dart';
 import 'package:al_tayer_customer_app/features/locations/data/repositories/locations_repository.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -30,6 +32,13 @@ class AddLocationCubit extends Cubit<AddLocationState> {
 
   /// Temporary default until governorate is returned by places APIs.
   static const int defaultGovernorateId = 1;
+
+  static String _localPhoneDigits(String phone) {
+    var digits = phone.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('963')) digits = digits.substring(3);
+    if (digits.startsWith('0')) digits = digits.substring(1);
+    return digits;
+  }
 
   void setDefault(bool value) {
     emit(state.copyWith(isDefault: value));
@@ -247,27 +256,11 @@ class AddLocationCubit extends Cubit<AddLocationState> {
         ),
       ),
       (created) async {
-        if (state.shouldSetAsDefault && !created.isDefault) {
-          final defaultResult = await _repository.setDefaultAddress(created.id);
-          defaultResult.fold(
-            (failure) => emit(
-              state.copyWith(
-                phase: AddLocationPhase.idle,
-                status: AddLocationStatus.failure,
-                errorMessage: failure.message,
-              ),
-            ),
-            (_) => emit(
-              state.copyWith(
-                phase: AddLocationPhase.idle,
-                status: AddLocationStatus.success,
-                successMessage: 'تم حفظ العنوان بنجاح.',
-                clearError: true,
-              ),
-            ),
-          );
-          return;
-        }
+        final synced = await _syncIsDefault(
+          created.id,
+          currentlyDefault: created.isDefault,
+        );
+        if (!synced) return;
 
         emit(
           state.copyWith(
@@ -302,29 +295,11 @@ class AddLocationCubit extends Cubit<AddLocationState> {
         ),
       ),
       (_) async {
-        if (state.shouldSetAsDefault) {
-          final defaultResult = await _repository.setDefaultAddress(
-            state.addressId!,
-          );
-          defaultResult.fold(
-            (failure) => emit(
-              state.copyWith(
-                phase: AddLocationPhase.idle,
-                status: AddLocationStatus.failure,
-                errorMessage: failure.message,
-              ),
-            ),
-            (_) => emit(
-              state.copyWith(
-                phase: AddLocationPhase.idle,
-                status: AddLocationStatus.success,
-                successMessage: 'تم تعديل العنوان بنجاح.',
-                clearError: true,
-              ),
-            ),
-          );
-          return;
-        }
+        final synced = await _syncIsDefault(
+          state.addressId!,
+          currentlyDefault: state.initialIsDefault,
+        );
+        if (!synced) return;
 
         emit(
           state.copyWith(
@@ -336,6 +311,187 @@ class AddLocationCubit extends Cubit<AddLocationState> {
         );
       },
     );
+  }
+
+  /// Confirms a stop for the home points-card flow.
+  /// Saves the address only when [saveAddress] is true.
+  Future<SelectedLocationResult?> submitOrderStop({
+    required String label,
+    required String contactName,
+    required String contactPhone,
+    required String additionalDetails,
+    required bool saveAddress,
+    int? existingSavedAddressId,
+  }) async {
+    final trimmedContactName = contactName.trim();
+    final trimmedPhone = contactPhone.trim();
+    final trimmedLabel = label.trim();
+
+    if (trimmedContactName.isEmpty) {
+      emit(
+        state.copyWith(
+          status: AddLocationStatus.failure,
+          errorMessage: 'يرجى إدخال اسم التواصل',
+        ),
+      );
+      return null;
+    }
+
+    if (_localPhoneDigits(trimmedPhone).length != 9) {
+      emit(
+        state.copyWith(
+          status: AddLocationStatus.failure,
+          errorMessage: 'يجب أن يتكون رقم الهاتف من 9 أرقام',
+        ),
+      );
+      return null;
+    }
+
+    if (!state.canSubmit) {
+      emit(
+        state.copyWith(
+          status: AddLocationStatus.failure,
+          errorMessage: 'يرجى اختيار موقع من البحث أولاً',
+        ),
+      );
+      return null;
+    }
+
+    if (saveAddress && trimmedLabel.isEmpty) {
+      emit(
+        state.copyWith(
+          status: AddLocationStatus.failure,
+          errorMessage: 'يرجى إدخال اسم العنوان',
+        ),
+      );
+      return null;
+    }
+
+    var savedAddressId = existingSavedAddressId;
+
+    if (saveAddress && savedAddressId == null) {
+      emit(
+        state.copyWith(
+          phase: AddLocationPhase.submitting,
+          status: AddLocationStatus.loading,
+          clearError: true,
+          clearSuccess: true,
+        ),
+      );
+
+      final created = await _createAddress(trimmedLabel);
+      if (created == null) return null;
+      savedAddressId = created.id;
+    } else if (savedAddressId != null &&
+        (state.shouldSetAsDefault || state.shouldUnsetAsDefault)) {
+      emit(
+        state.copyWith(
+          phase: AddLocationPhase.submitting,
+          status: AddLocationStatus.loading,
+          clearError: true,
+          clearSuccess: true,
+        ),
+      );
+      final synced = await _syncIsDefault(
+        savedAddressId,
+        currentlyDefault: state.initialIsDefault,
+      );
+      if (!synced) return null;
+    }
+
+    emit(
+      state.copyWith(
+        phase: AddLocationPhase.idle,
+        status: AddLocationStatus.initial,
+        clearError: true,
+      ),
+    );
+
+    return SelectedLocationResult(
+      latitude: state.latitude!,
+      longitude: state.longitude!,
+      formattedAddress: state.formattedAddress!,
+      savedAddressId: savedAddressId,
+      governorateId: state.governorateId,
+      label: trimmedLabel.isEmpty ? null : trimmedLabel,
+      contactName: trimmedContactName,
+      contactPhone: trimmedPhone,
+      additionalDetails: additionalDetails.trim().isEmpty
+          ? null
+          : additionalDetails.trim(),
+    );
+  }
+
+  Future<SavedAddressModel?> _createAddress(String label) async {
+    final result = await _repository.createAddress(
+      CreateAddressRequestModel(
+        governorateId: state.governorateId,
+        formattedAddress: state.formattedAddress!,
+        latitude: state.latitude!,
+        longitude: state.longitude!,
+        label: label,
+      ),
+    );
+
+    SavedAddressModel? created;
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          phase: AddLocationPhase.idle,
+          status: AddLocationStatus.failure,
+          errorMessage: failure.message,
+        ),
+      ),
+      (value) => created = value,
+    );
+    final address = created;
+    if (address == null) return null;
+
+    final synced = await _syncIsDefault(
+      address.id,
+      currentlyDefault: address.isDefault,
+    );
+    if (!synced) return null;
+
+    return address;
+  }
+
+  Future<bool> _syncIsDefault(
+    int addressId, {
+    required bool currentlyDefault,
+  }) async {
+    if (state.isDefault && !currentlyDefault) {
+      final result = await _repository.setDefaultAddress(addressId);
+      return result.fold((failure) {
+        emit(
+          state.copyWith(
+            phase: AddLocationPhase.idle,
+            status: AddLocationStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return false;
+      }, (_) => true);
+    }
+
+    if (!state.isDefault && currentlyDefault) {
+      final result = await _repository.updateAddress(
+        addressId,
+        const UpdateAddressRequestModel(isDefault: false),
+      );
+      return result.fold((failure) {
+        emit(
+          state.copyWith(
+            phase: AddLocationPhase.idle,
+            status: AddLocationStatus.failure,
+            errorMessage: failure.message,
+          ),
+        );
+        return false;
+      }, (_) => true);
+    }
+
+    return true;
   }
 
   void clearMessages() {

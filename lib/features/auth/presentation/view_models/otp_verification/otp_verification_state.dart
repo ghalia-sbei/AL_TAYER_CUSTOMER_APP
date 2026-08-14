@@ -23,6 +23,7 @@ class OtpVerificationState {
 
   bool get isLoading => status == OtpVerificationStatus.loading;
   bool get canResend => resendSecondsRemaining <= 0;
+  bool get isOtpComplete => otp.trim().length == 6;
 
   OtpVerificationState copyWith({
     OtpVerificationStatus? status,

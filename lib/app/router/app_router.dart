@@ -20,6 +20,7 @@ import 'package:al_tayer_customer_app/features/auth/presentation/views/sign_up_v
 import 'package:al_tayer_customer_app/features/home/presentation/views/home_view.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/models/home_args.dart';
 import 'package:al_tayer_customer_app/features/onboarding/presentation/views/onboarding_view.dart';
+import 'package:al_tayer_customer_app/features/splash/presentation/views/splash_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/change_password_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/change_phone_number_otp_view.dart';
 import 'package:al_tayer_customer_app/features/profile/presentation/views/change_phone_number_view.dart';
@@ -38,9 +39,6 @@ import 'package:al_tayer_customer_app/features/locations/presentation/views/my_l
 import 'package:al_tayer_customer_app/features/locations/presentation/views/select_location_view.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_cubit.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_cubit.dart';
-import 'package:al_tayer_customer_app/features/wallet/presentation/models/mtn_cash_pay_args.dart';
-import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_otp_view.dart';
-import 'package:al_tayer_customer_app/features/wallet/presentation/views/mtn_cash_pay_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/my_wallet_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/views/top_up_view.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/view_models/my_wallet/my_wallet_cubit.dart';
@@ -54,9 +52,16 @@ import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/vie
 import 'package:al_tayer_customer_app/features/referral/presentation/views/referral_code_view.dart';
 import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_cubit.dart';
 import 'package:al_tayer_customer_app/features/notifications/presentation/views/notifications_view.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notification_settings/notification_settings_cubit.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notifications/notifications_cubit.dart';
 import 'package:al_tayer_customer_app/features/orders/presentation/views/my_orders_view.dart';
 import 'package:al_tayer_customer_app/features/orders/presentation/views/order_details_view.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/view_models/my_orders/my_orders_cubit.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/view_models/order_detail/order_detail_cubit.dart';
 import 'package:al_tayer_customer_app/features/settings/presentation/views/faqs_view.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/faqs/faqs_cubit.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/support_center/support_center_cubit.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/terms_of_use/terms_of_use_cubit.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/more_details_view.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/delivery_item_details_view.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/driver_notes_view.dart';
@@ -91,11 +96,15 @@ class AppRouter {
   }
 
   static final GoRouter router = GoRouter(
-    initialLocation: RoutePaths.login,
+    initialLocation: RoutePaths.splash,
     refreshListenable: _authSession,
     redirect: (context, state) {
       final isAuthenticated = _authSession.isAuthenticated;
       final location = state.matchedLocation;
+
+      if (location == RoutePaths.splash) {
+        return null;
+      }
 
       if (!isAuthenticated && location == RoutePaths.home) {
         return RoutePaths.login;
@@ -165,13 +174,6 @@ class AppRouter {
         return RoutePaths.login;
       }
 
-      if (!isAuthenticated && location == RoutePaths.walletMtnCashPay) {
-        return RoutePaths.login;
-      }
-
-      if (!isAuthenticated && location == RoutePaths.walletMtnCashOtp) {
-        return RoutePaths.login;
-      }
       if (!isAuthenticated && location == RoutePaths.myCoupons) {
         return RoutePaths.login;
       }
@@ -234,6 +236,11 @@ class AppRouter {
       return null;
     },
     routes: [
+      GoRoute(
+        path: RoutePaths.splash,
+        name: RouteNames.splash,
+        builder: (context, state) => const SplashView(),
+      ),
       GoRoute(
         path: RoutePaths.onboarding,
         name: RouteNames.onboarding,
@@ -459,7 +466,10 @@ class AppRouter {
           final args = state.extra is SelectLocationArgs
               ? state.extra! as SelectLocationArgs
               : const SelectLocationArgs(searchHint: 'نقطة التعبئة');
-          return SelectLocationView(args: args);
+          return BlocProvider(
+            create: (_) => getIt<MyLocationsCubit>(),
+            child: SelectLocationView(args: args),
+          );
         },
       ),
       GoRoute(
@@ -474,26 +484,6 @@ class AppRouter {
         path: RoutePaths.walletTopUp,
         name: RouteNames.walletTopUp,
         builder: (context, state) => const TopUpView(),
-      ),
-      GoRoute(
-        path: RoutePaths.walletMtnCashPay,
-        name: RouteNames.walletMtnCashPay,
-        builder: (context, state) {
-          final args = state.extra is MtnCashPayArgs
-              ? state.extra! as MtnCashPayArgs
-              : const MtnCashPayArgs(amount: 0);
-          return MtnCashPayView(args: args);
-        },
-      ),
-      GoRoute(
-        path: RoutePaths.walletMtnCashOtp,
-        name: RouteNames.walletMtnCashOtp,
-        builder: (context, state) {
-          final args = state.extra is MtnCashPayArgs
-              ? state.extra! as MtnCashPayArgs
-              : const MtnCashPayArgs(amount: 0);
-          return MtnCashOtpView(args: args);
-        },
       ),
       GoRoute(
         path: RoutePaths.myCoupons,
@@ -527,35 +517,45 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.referralCode,
         name: RouteNames.referralCode,
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<ReferralCubit>(),
+        builder: (context, state) => BlocProvider.value(
+          value: getIt<ReferralCubit>(),
           child: const ReferralCodeView(),
         ),
       ),
       GoRoute(
         path: RoutePaths.notifications,
         name: RouteNames.notifications,
-        builder: (context, state) => const NotificationsView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<NotificationsCubit>(),
+          child: const NotificationsView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.myOrders,
         name: RouteNames.myOrders,
-        builder: (context, state) => const MyOrdersView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<MyOrdersCubit>(),
+          child: const MyOrdersView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.orderDetails,
         name: RouteNames.orderDetails,
         builder: (context, state) {
-          final args = state.extra is OrderDetailsArgs
-              ? state.extra! as OrderDetailsArgs
-              : const OrderDetailsArgs();
-          return OrderDetailsView(args: args);
+          final orderId = state.extra is int ? state.extra! as int : 0;
+          return BlocProvider(
+            create: (_) => getIt<OrderDetailCubit>(param1: orderId),
+            child: const OrderDetailsView(),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.settings,
         name: RouteNames.settings,
-        builder: (context, state) => const SettingsView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<NotificationSettingsCubit>()..load(),
+          child: const SettingsView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.supportCenter,
@@ -564,18 +564,27 @@ class AppRouter {
           final args = state.extra is SupportCenterArgs
               ? state.extra! as SupportCenterArgs
               : const SupportCenterArgs();
-          return SupportCenterView(args: args);
+          return BlocProvider(
+            create: (_) => getIt<SupportCenterCubit>(),
+            child: SupportCenterView(args: args),
+          );
         },
       ),
       GoRoute(
         path: RoutePaths.termsOfUse,
         name: RouteNames.termsOfUse,
-        builder: (context, state) => const TermsOfUseView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<TermsOfUseCubit>(),
+          child: const TermsOfUseView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.faqs,
         name: RouteNames.faqs,
-        builder: (context, state) => const FaqsView(),
+        builder: (context, state) => BlocProvider(
+          create: (_) => getIt<FaqsCubit>(),
+          child: const FaqsView(),
+        ),
       ),
       GoRoute(
         path: RoutePaths.moreDetails,

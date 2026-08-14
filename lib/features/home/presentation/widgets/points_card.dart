@@ -28,19 +28,33 @@ class PointsCard extends StatelessWidget {
     this.state = PointsCardState.defaultState,
     this.scheduledDateLabel,
     this.scheduledTimeLabel,
+    this.midStopCount = 0,
     this.onRefuelPressed,
     this.onAddStopPressed,
     this.onPointPressed,
+    this.onMidStopRemoved,
+    this.locationsLocked = false,
+    this.scheduleLocked = false,
     this.stops,
+    this.pickupLabel,
+    this.dropoffLabel,
+    this.midStopLabels = const [],
   });
 
   final PointsCardState state;
   final String? scheduledDateLabel;
   final String? scheduledTimeLabel;
+  final int midStopCount;
   final VoidCallback? onRefuelPressed;
   final VoidCallback? onAddStopPressed;
-  final ValueChanged<String>? onPointPressed;
+  final void Function(int index, String title)? onPointPressed;
+  final ValueChanged<int>? onMidStopRemoved;
+  final bool locationsLocked;
+  final bool scheduleLocked;
   final List<PointsCardStop>? stops;
+  final String? pickupLabel;
+  final String? dropoffLabel;
+  final List<String> midStopLabels;
 
   static const double _radius = 12;
   static const double _iconSize = 20;
@@ -52,19 +66,33 @@ class PointsCard extends StatelessWidget {
       return _buildViewOnly();
     }
 
+    final pointPressed = locationsLocked ? null : onPointPressed;
+    final addStopPressed = locationsLocked ? null : onAddStopPressed;
+    final removeMidStop = locationsLocked ? null : onMidStopRemoved;
+
     final points = <_PointItem>[
-      const _PointItem(
-        title: 'نقطة التعبئة',
+      _PointItem(
+        title: pickupLabel ?? 'نقطة التعبئة',
+        placeholderTitle: 'نقطة التعبئة',
         iconAsset: AppAssets.pointsPickUpIcon,
+        isPlaceholder: pickupLabel == null,
       ),
-      if (state == PointsCardState.midpoint)
-        const _PointItem(
-          title: 'نقطة توقف متوسطة',
+      for (var i = 0; i < midStopCount; i++)
+        _PointItem(
+          title: i < midStopLabels.length
+              ? midStopLabels[i]
+              : (midStopCount == 1 ? 'نقطة توقف متوسطة' : 'نقطة توقف ${i + 1}'),
+          placeholderTitle: midStopCount == 1
+              ? 'نقطة توقف متوسطة'
+              : 'نقطة توقف ${i + 1}',
           iconAsset: AppAssets.pointsMidStopIcon,
+          isPlaceholder: i >= midStopLabels.length,
         ),
-      const _PointItem(
-        title: 'نقطة التوقف الأخيرة',
+      _PointItem(
+        title: dropoffLabel ?? 'نقطة التوقف الأخيرة',
+        placeholderTitle: 'نقطة التوقف الأخيرة',
         iconAsset: AppAssets.pointsDropOffIcon,
+        isPlaceholder: dropoffLabel == null,
       ),
     ];
 
@@ -79,9 +107,11 @@ class PointsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+            Opacity(
+              opacity: locationsLocked ? 0.55 : 1,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                 Column(
                   children: [
                     for (var index = 0; index < points.length; index++) ...[
@@ -103,21 +133,50 @@ class PointsCard extends StatelessWidget {
                       for (var index = 0; index < points.length; index++) ...[
                         SizedBox(
                           height: _iconSize,
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: GestureDetector(
-                              onTap: onPointPressed == null
-                                  ? null
-                                  : () => onPointPressed!(points[index].title),
-                              behavior: HitTestBehavior.opaque,
-                              child: Text(
-                                points[index].title,
-                                textAlign: TextAlign.right,
-                                style: AppTextStyles.arabicBold10.copyWith(
-                                  color: AppColors.gray400,
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: GestureDetector(
+                                    onTap: pointPressed == null
+                                        ? null
+                                        : () => pointPressed(
+                                            index,
+                                            points[index].placeholderTitle,
+                                          ),
+                                    behavior: HitTestBehavior.opaque,
+                                    child: Text(
+                                      points[index].title,
+                                      textAlign: TextAlign.right,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style:
+                                          AppTextStyles.arabicBold10.copyWith(
+                                        color: points[index].isPlaceholder
+                                            ? AppColors.gray400
+                                            : AppColors.gray950,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              if (index > 0 &&
+                                  index < points.length - 1 &&
+                                  removeMidStop != null) ...[
+                                const SizedBox(width: 8),
+                                GestureDetector(
+                                  onTap: () =>
+                                      removeMidStop(index - 1),
+                                  behavior: HitTestBehavior.opaque,
+                                  child: SvgPicture.asset(
+                                    AppAssets.pointsCancelIcon,
+                                    width: 12,
+                                    height: 12,
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
                         if (index < points.length - 1)
@@ -127,18 +186,25 @@ class PointsCard extends StatelessWidget {
                   ),
                 ),
               ],
+              ),
             ),
             const SizedBox(height: 20),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _AddStopButton(onPressed: onAddStopPressed),
-                _RefuelSection(
-                  state: state,
-                  scheduledDateLabel: scheduledDateLabel,
-                  scheduledTimeLabel: scheduledTimeLabel,
-                  onPressed: onRefuelPressed,
+                if (addStopPressed != null)
+                  _AddStopButton(onPressed: addStopPressed)
+                else
+                  const SizedBox.shrink(),
+                Opacity(
+                  opacity: scheduleLocked ? 0.55 : 1,
+                  child: _RefuelSection(
+                    state: state,
+                    scheduledDateLabel: scheduledDateLabel,
+                    scheduledTimeLabel: scheduledTimeLabel,
+                    onPressed: scheduleLocked ? null : onRefuelPressed,
+                  ),
                 ),
               ],
             ),
@@ -264,10 +330,17 @@ class _CollectCashBadge extends StatelessWidget {
 }
 
 class _PointItem {
-  const _PointItem({required this.title, required this.iconAsset});
+  const _PointItem({
+    required this.title,
+    required this.placeholderTitle,
+    required this.iconAsset,
+    this.isPlaceholder = true,
+  });
 
   final String title;
+  final String placeholderTitle;
   final String iconAsset;
+  final bool isPlaceholder;
 }
 
 class _DashedVerticalLine extends StatelessWidget {

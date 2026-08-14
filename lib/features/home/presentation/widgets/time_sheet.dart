@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -72,6 +75,8 @@ class _TimeSheetState extends State<TimeSheet> {
   var _hour = 10;
   var _minute = 32;
   var _isAm = true;
+  String? _snackbarText;
+  Timer? _snackbarTimer;
 
   @override
   void initState() {
@@ -98,9 +103,19 @@ class _TimeSheetState extends State<TimeSheet> {
 
   @override
   void dispose() {
+    _snackbarTimer?.cancel();
     _hourController.dispose();
     _minuteController.dispose();
     super.dispose();
+  }
+
+  void _showSheetSnackbar(String text) {
+    _snackbarTimer?.cancel();
+    setState(() => _snackbarText = text);
+    _snackbarTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted) return;
+      setState(() => _snackbarText = null);
+    });
   }
 
   DateTime _buildScheduledDateTime() {
@@ -122,14 +137,22 @@ class _TimeSheetState extends State<TimeSheet> {
       Navigator.of(context).pop(const TimeSheetResult.now());
       return;
     }
-    Navigator.of(
-      context,
-    ).pop(TimeSheetResult.scheduled(_buildScheduledDateTime()));
+
+    final scheduledAt = _buildScheduledDateTime();
+    if (scheduledAt.isBefore(DateTime.now())) {
+      _showSheetSnackbar('لا يمكنك جدولة طلب في وقت سابق');
+      return;
+    }
+
+    Navigator.of(context).pop(TimeSheetResult.scheduled(scheduledAt));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Directionality(
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Directionality(
       textDirection: TextDirection.rtl,
       child: SafeArea(
         top: false,
@@ -199,6 +222,25 @@ class _TimeSheetState extends State<TimeSheet> {
           ),
         ),
       ),
+        ),
+        if (_snackbarText != null)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: 16,
+            child: Material(
+              color: AppColors.transparent,
+              child: AppSnackbar(
+                text: _snackbarText!,
+                type: AppSnackbarType.warning,
+                onDismiss: () {
+                  _snackbarTimer?.cancel();
+                  setState(() => _snackbarText = null);
+                },
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

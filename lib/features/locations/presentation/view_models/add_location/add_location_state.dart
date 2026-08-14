@@ -56,6 +56,7 @@ class AddLocationState {
       latitude != null &&
       longitude != null;
   bool get shouldSetAsDefault => isDefault && !initialIsDefault;
+  bool get shouldUnsetAsDefault => !isDefault && initialIsDefault;
 
   AddLocationState copyWith({
     AddLocationStatus? status,

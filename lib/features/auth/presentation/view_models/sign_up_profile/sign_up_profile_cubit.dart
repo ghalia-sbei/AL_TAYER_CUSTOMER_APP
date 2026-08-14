@@ -70,6 +70,17 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
       return;
     }
 
+    if (trimmedEmail.isNotEmpty && !_isValidEmail(trimmedEmail)) {
+      emit(
+        state.copyWith(
+          status: SignUpProfileStatus.failure,
+          errorMessage:
+              'البريد الالكتروني المدخل لازم يكون بريد الكتروني صحيح',
+        ),
+      );
+      return;
+    }
+
     emit(
       state.copyWith(status: SignUpProfileStatus.loading, clearError: true),
     );
@@ -101,5 +112,9 @@ class SignUpProfileCubit extends Cubit<SignUpProfileState> {
     );
 
     emit(state.copyWith(status: SignUpProfileStatus.success, clearError: true));
+  }
+
+  bool _isValidEmail(String email) {
+    return RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(email);
   }
 }

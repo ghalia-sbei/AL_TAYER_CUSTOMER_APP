@@ -90,7 +90,7 @@ class _SignUpProfileViewState extends State<SignUpProfileView> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.gray100,
-        appBar: const AppBarLogoOnly(),
+        appBar: const AppBarLogoBack(),
         body: SafeArea(
           child: BlocConsumer<SignUpProfileCubit, SignUpProfileState>(
             listenWhen: (previous, current) =>

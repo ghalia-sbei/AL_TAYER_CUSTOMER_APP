@@ -1,9 +1,7 @@
-import 'package:al_tayer_customer_app/app/router/route_names.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
-import 'package:al_tayer_customer_app/features/wallet/presentation/models/mtn_cash_pay_args.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/widgets/amount_field.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/widgets/payment_method_sheet.dart';
 import 'package:flutter/material.dart';
@@ -64,16 +62,8 @@ class _TopUpViewState extends State<TopUpView> {
     }
 
     _amountFocusNode.unfocus();
-    final amount = int.parse(_amountController.text.trim());
-    final result = await PaymentMethodSheet.show(context);
-    if (!mounted || result == null) return;
-
-    if (result.method == PaymentMethod.mtnCash) {
-      context.pushNamed(
-        RouteNames.walletMtnCashPay,
-        extra: MtnCashPayArgs(amount: amount),
-      );
-    }
+    if (!mounted) return;
+    await PaymentMethodSheet.show(context);
   }
 
   @override

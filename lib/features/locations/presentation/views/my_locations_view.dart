@@ -175,11 +175,6 @@ class _MyLocationsViewState extends State<MyLocationsView> {
               showArrow: false,
               onEdit: () => _openEditLocation(address),
               onDelete: () => _showDeleteLocationDialog(address),
-              onTap: address.isDefault
-                  ? null
-                  : () => context
-                      .read<MyLocationsCubit>()
-                      .setDefaultAddress(address.id),
             ),
           );
         },

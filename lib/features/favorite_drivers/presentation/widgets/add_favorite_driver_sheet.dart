@@ -28,6 +28,11 @@ class AddFavoriteDriverSheet extends StatefulWidget {
 class _AddFavoriteDriverSheetState extends State<AddFavoriteDriverSheet> {
   final _phoneController = TextEditingController();
 
+  bool get _hasNineDigits {
+    final digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    return digits.length == 9;
+  }
+
   @override
   void dispose() {
     _phoneController.dispose();
@@ -69,6 +74,7 @@ class _AddFavoriteDriverSheetState extends State<AddFavoriteDriverSheet> {
               controller: _phoneController,
               showLabel: false,
               showSupportingText: false,
+              maxLength: 9,
               countryCode: '+963',
               countryFlag: SvgPicture.asset(
                 AppAssets.flagIcon,
@@ -84,10 +90,10 @@ class _AddFavoriteDriverSheetState extends State<AddFavoriteDriverSheet> {
               type: AppButtonType.primary,
               size: AppButtonSize.large,
               isExpanded: true,
-              onPressed: _phoneController.text.trim().isEmpty
-                  ? null
-                  : () =>
-                        Navigator.of(context).pop(_phoneController.text.trim()),
+              onPressed: _hasNineDigits
+                  ? () =>
+                        Navigator.of(context).pop(_phoneController.text.trim())
+                  : null,
             ),
           ],
         ),

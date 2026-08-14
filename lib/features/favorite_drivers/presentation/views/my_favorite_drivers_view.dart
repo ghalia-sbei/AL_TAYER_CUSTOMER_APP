@@ -136,6 +136,18 @@ class _MyFavoriteDriversViewState extends State<MyFavoriteDriversView> {
     );
   }
 
+  Widget _buildFilterEmptyState(String tag) {
+    return Center(
+      child: EmptyComponent(
+        iconAsset: AppAssets.emptyDriversIcon,
+        text: 'ما في سائقين لـ$tag',
+        text2:
+            'ما في سائقين مفضلين مطابقين لهالتصنيف حالياً. جرّب تصنيف تاني أو أضف سائق جديد.',
+        button: false,
+      ),
+    );
+  }
+
   Widget _buildEmptyState() {
     return Center(
       child: EmptyComponent(
@@ -186,39 +198,43 @@ class _MyFavoriteDriversViewState extends State<MyFavoriteDriversView> {
         ),
         const SizedBox(height: 30),
         Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
-            itemCount: drivers.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final driver = drivers[index];
-              return FavoriteDriverCard(
-                name: driver.fullName,
-                vehicleLabel: driver.vehicleLabel,
-                imageUrl: driver.avatarUrl,
-                availability: _mapAvailability(driver),
-                onTap: () async {
-                  final result = await context.pushNamed<String>(
-                    RouteNames.driverDetails,
-                    extra: DriverDetailsArgs(
-                      driverId: driver.driverId,
+          child: drivers.isEmpty
+              ? _buildFilterEmptyState(
+                  tags[state.selectedTagIndex.clamp(0, tags.length - 1)],
+                )
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 96),
+                  itemCount: drivers.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 12),
+                  itemBuilder: (context, index) {
+                    final driver = drivers[index];
+                    return FavoriteDriverCard(
                       name: driver.fullName,
-                    ),
-                  );
-                  if (!context.mounted || result == null) return;
+                      vehicleLabel: driver.vehicleLabel,
+                      imageUrl: driver.avatarUrl,
+                      availability: _mapAvailability(driver),
+                      onTap: () async {
+                        final result = await context.pushNamed<String>(
+                          RouteNames.driverDetails,
+                          extra: DriverDetailsArgs(
+                            driverId: driver.driverId,
+                            name: driver.fullName,
+                          ),
+                        );
+                        if (!context.mounted || result == null) return;
 
-                  context.read<MyFavoriteDriversCubit>().loadDrivers();
-                  if (result.isNotEmpty) {
-                    AppSnackbar.show(
-                      context,
-                      text: result,
-                      type: AppSnackbarType.success,
+                        context.read<MyFavoriteDriversCubit>().loadDrivers();
+                        if (result.isNotEmpty) {
+                          AppSnackbar.show(
+                            context,
+                            text: result,
+                            type: AppSnackbarType.success,
+                          );
+                        }
+                      },
                     );
-                  }
-                },
-              );
-            },
-          ),
+                  },
+                ),
         ),
       ],
     );

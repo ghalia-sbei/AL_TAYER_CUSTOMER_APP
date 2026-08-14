@@ -3,6 +3,7 @@ import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_phone_text_field.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -45,10 +46,29 @@ class _ContactNumberSheetState extends State<ContactNumberSheet> {
     super.dispose();
   }
 
+  String get _localDigits {
+    var digits = _phoneController.text.replaceAll(RegExp(r'\D'), '');
+    if (digits.startsWith('963')) digits = digits.substring(3);
+    if (digits.startsWith('0')) digits = digits.substring(1);
+    return digits;
+  }
+
   String get _displayPhone {
-    final digits = _phoneController.text.trim();
+    final digits = _localDigits;
     if (digits.isEmpty) return '';
     return '+963 $digits';
+  }
+
+  void _onUpdatePressed() {
+    if (_localDigits.length != 9) {
+      AppSnackbar.show(
+        context,
+        text: 'يجب أن يتكون رقم الهاتف من 9 أرقام',
+        type: AppSnackbarType.error,
+      );
+      return;
+    }
+    Navigator.of(context).pop(_displayPhone);
   }
 
   @override
@@ -92,9 +112,7 @@ class _ContactNumberSheetState extends State<ContactNumberSheet> {
               size: AppButtonSize.large,
               isExpanded: true,
               textStyle: AppTextStyles.arabicBold18,
-              onPressed: _phoneController.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.of(context).pop(_displayPhone),
+              onPressed: _onUpdatePressed,
             ),
           ],
         ),

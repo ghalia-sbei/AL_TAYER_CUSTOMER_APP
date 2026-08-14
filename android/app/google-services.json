@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "496395093106",
+    "project_id": "al-tayer-e51f7",
+    "storage_bucket": "al-tayer-e51f7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:496395093106:android:08f9addc9c2d6f67be2eeb",
+        "android_client_info": {
+          "package_name": "com.example.al_tayer_customer_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCE5Bnl24vnOfxyQlJJzcGC3wZNyNv07g8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:496395093106:android:c800c523ee22ad52be2eeb",
+        "android_client_info": {
+          "package_name": "com.example.al_tayer_driver"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCE5Bnl24vnOfxyQlJJzcGC3wZNyNv07g8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,41 +1,56 @@
+import 'package:al_tayer_customer_app/app/di/service_locator.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/text_box.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/vehicle_type_model.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/repositories/place_order_repository.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-class VehiclesGuideView extends StatelessWidget {
+class VehiclesGuideView extends StatefulWidget {
   const VehiclesGuideView({super.key});
 
+  @override
+  State<VehiclesGuideView> createState() => _VehiclesGuideViewState();
+}
+
+class _VehiclesGuideViewState extends State<VehiclesGuideView> {
   static const _tipText =
       'يجب عليك ضمان ان لا يتجاوز الحجم و الوزن الكلي سعة المركبة القصوى';
 
-  static const _rows = <_VehicleGuideRow>[
-    _VehicleGuideRow('الدراجة النارية', '40', '40', '40', '10'),
-    _VehicleGuideRow('السيارة', '50', '50', '50', '40'),
-    _VehicleGuideRow('بيك آب (4WD)', '120', '90', '90', '250'),
-    _VehicleGuideRow('فان (7 أقدام)', '170', '100', '120', '500'),
-    _VehicleGuideRow('فان (9 أقدام)', '270', '130', '130', '800'),
-    _VehicleGuideRow('شاحنة صغيرة (10 أقدام)', '290', '150', '150', '1000'),
-    _VehicleGuideRow(
-      'شاحنة صغيرة مكشوفة (10 أقدام)',
-      '280',
-      '150',
-      '150',
-      '1000',
-    ),
-    _VehicleGuideRow('شاحنة متوسطة (14 قدم)', '420', '200', '210', '2500'),
-    _VehicleGuideRow('شاحنة كبيرة (17 قدم)', '510', '200', '210', '4000'),
-    _VehicleGuideRow(
-      'شاحنة كبيرة مكشوفة (17 قدم)',
-      '510',
-      '200',
-      '210',
-      '4000',
-    ),
-    _VehicleGuideRow('شاحنة كبيرة (20 قدم)', '600', '200', '210', '5000'),
-  ];
+  final _repository = getIt<PlaceOrderRepository>();
+
+  List<VehicleTypeModel> _vehicles = const [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVehicleTypes();
+  }
+
+  Future<void> _loadVehicleTypes() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    final result = await _repository.getVehicleTypes();
+    if (!mounted) return;
+
+    result.fold(
+      (failure) => setState(() {
+        _isLoading = false;
+        _errorMessage = failure.message;
+      }),
+      (vehicles) => setState(() {
+        _isLoading = false;
+        _vehicles = vehicles;
+      }),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +92,49 @@ class VehiclesGuideView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 30),
-                _VehiclesGuideTable(rows: _rows),
+                if (_isLoading)
+                  const Center(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(vertical: 32),
+                      child: CircularProgressIndicator(),
+                    ),
+                  )
+                else if (_errorMessage != null)
+                  Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        _errorMessage!,
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.arabicRegular14.copyWith(
+                          color: AppColors.error500,
+                        ),
+                      ),
+                    ),
+                  )
+                else if (_vehicles.isEmpty)
+                  Center(
+                    child: Text(
+                      'لا توجد مركبات متاحة',
+                      style: AppTextStyles.arabicRegular14.copyWith(
+                        color: AppColors.gray400,
+                      ),
+                    ),
+                  )
+                else
+                  _VehiclesGuideTable(
+                    rows: _vehicles
+                        .map(
+                          (v) => _VehicleGuideRow(
+                            v.name,
+                            _formatDimension(v.maxLengthCm),
+                            _formatDimension(v.maxWidthCm),
+                            _formatDimension(v.maxHeightCm),
+                            _formatDimension(v.maxWeightKg),
+                          ),
+                        )
+                        .toList(),
+                  ),
                 const SizedBox(height: 16),
               ],
             ),
@@ -85,6 +142,12 @@ class VehiclesGuideView extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static String _formatDimension(num? value) {
+    if (value == null) return '-';
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(0);
   }
 }
 

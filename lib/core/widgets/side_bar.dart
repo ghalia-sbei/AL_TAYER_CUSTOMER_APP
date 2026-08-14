@@ -13,6 +13,7 @@ class SideBar extends StatefulWidget {
     this.onAccountTap,
     this.onLogoutFromThisDevice,
     this.onLogoutFromAllDevices,
+    this.referralBadgeText,
   });
 
   static const double width = 260;
@@ -21,6 +22,7 @@ class SideBar extends StatefulWidget {
   final VoidCallback? onAccountTap;
   final VoidCallback? onLogoutFromThisDevice;
   final VoidCallback? onLogoutFromAllDevices;
+  final String? referralBadgeText;
 
   @override
   State<SideBar> createState() => _SideBarState();
@@ -44,7 +46,6 @@ class _SideBarState extends State<SideBar> {
     _SidebarTabItem(
       title: 'دعوة الأصدقاء',
       iconAsset: AppAssets.sidebarUsersIcon,
-      badgeText: '+200 ل.س',
     ),
     _SidebarTabItem(
       title: 'الإعدادات',
@@ -101,7 +102,10 @@ class _SideBarState extends State<SideBar> {
                     title: _tabs[index].title,
                     iconAsset: _tabs[index].iconAsset,
                     isSelected: _selectedIndex == index,
-                    badgeText: _tabs[index].badgeText,
+                    badgeText: _tabs[index].title == 'دعوة الأصدقاء' &&
+                            widget.referralBadgeText?.isNotEmpty == true
+                        ? widget.referralBadgeText
+                        : null,
                     isDestructive: _tabs[index].isDestructive,
                     onTap: () => _handleTabTap(index),
                   ),
@@ -119,12 +123,10 @@ class _SidebarTabItem {
   const _SidebarTabItem({
     required this.title,
     required this.iconAsset,
-    this.badgeText,
     this.isDestructive = false,
   });
 
   final String title;
   final String iconAsset;
-  final String? badgeText;
   final bool isDestructive;
 }

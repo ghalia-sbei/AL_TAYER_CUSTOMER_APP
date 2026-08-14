@@ -6,7 +6,6 @@ import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/empty_component.dart';
-import 'package:al_tayer_customer_app/core/widgets/profile_settings_card.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/models/wallet_transaction_filter.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/view_models/my_wallet/my_wallet_cubit.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/view_models/my_wallet/my_wallet_state.dart';
@@ -105,12 +104,6 @@ class _MyWalletViewState extends State<MyWalletView> {
                       balanceLabel: wallet?.balanceLabel ?? '0 ل.س',
                       onTopUpPressed: () =>
                           context.pushNamed(RouteNames.walletTopUp),
-                    ),
-                    const SizedBox(height: 18),
-                    ProfileSettingsCard(
-                      title: 'طرق الدفع',
-                      iconAsset: AppAssets.profilePaymentMethodsIcon,
-                      onTap: () {},
                     ),
                     const SizedBox(height: 30),
                     Stack(

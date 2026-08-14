@@ -1,7 +1,13 @@
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
+import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/empty_component.dart';
+import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/faqs/faqs_cubit.dart';
 import 'package:al_tayer_customer_app/features/settings/presentation/widgets/faq_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class FaqsView extends StatefulWidget {
@@ -12,26 +18,13 @@ class FaqsView extends StatefulWidget {
 }
 
 class _FaqsViewState extends State<FaqsView> {
-  static const _faqs = [
-    _FaqItem(
-      question: 'شو بيصير إذا تعدلت شروط الاستخدام وما عاد ناسبتني؟',
-      answer:
-          'شروط الاستخدام هي العقد القانوني والتشغيلي يلي ينظم العمل على منصة Move It. في حال تم تعديل الشروط (مثل نسب العمولات أو سياسات التوصيل) وما كانت بتناسبك، فالنظام رح يطلب منك الموافقة عليها للاستمرار باستخدام التطبيق. إذا فضلت عدم الموافقة، يمكنك بكل بساطة طلب حذف حسابك نهائياً من داخل الإعدادات لتنتهي العلاقة التعاقدية وتسوية أي ذمم مالية معلقة.',
-    ),
-    _FaqItem(
-      question: 'كيف بتنحسب تكلفة الشحن والتوصيل بالتطبيق؟',
-      answer:
-          'يتم احتساب التكلفة بناءً على عدة عوامل مثل المسافة، وقت التنفيذ، نوع المركبة، وأي رسوم إضافية مرتبطة بالخدمة. يتم عرض السعر المتوقع قبل تأكيد الطلب.',
-    ),
-    _FaqItem(
-      question:
-          'شو بيصير إذا السائق ما قدر يسلّم البضاعة لأن المستلم غايب أو رفض الاستلام؟',
-      answer:
-          'في حال تعذّر التسليم بسبب غياب المستلم أو رفضه الاستلام، يتواصل السائق معك عبر التطبيق لاتخاذ الإجراء المناسب، وقد تُطبَّق رسوم إضافية حسب سياسة المنصة وحالة الطلب.',
-    ),
-  ];
-
   int? _expandedIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<FaqsCubit>().load();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,21 +38,68 @@ class _FaqsViewState extends State<FaqsView> {
           onBackPressed: () => context.pop(),
         ),
         body: SafeArea(
-          child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-            itemCount: _faqs.length,
-            separatorBuilder: (_, _) => const SizedBox(height: 8),
-            itemBuilder: (context, index) {
-              final faq = _faqs[index];
-              return FaqCard(
-                question: faq.question,
-                answer: faq.answer,
-                isExpanded: _expandedIndex == index,
-                onTap: () {
-                  setState(() {
-                    _expandedIndex =
-                        _expandedIndex == index ? null : index;
-                  });
+          child: BlocBuilder<FaqsCubit, FaqsState>(
+            builder: (context, state) {
+              if (state.isLoading && state.faqs.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (state.status == FaqsStatus.failure && state.faqs.isEmpty) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          state.errorMessage ?? 'تعذر تحميل الأسئلة',
+                          textAlign: TextAlign.center,
+                          style: AppTextStyles.arabicRegular14.copyWith(
+                            color: AppColors.gray700,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        AppButton(
+                          text: 'إعادة المحاولة',
+                          type: AppButtonType.primary,
+                          size: AppButtonSize.large,
+                          isExpanded: false,
+                          onPressed: () => context.read<FaqsCubit>().load(),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+
+              if (state.isEmpty) {
+                return const Center(
+                  child: EmptyComponent(
+                    iconAsset: AppAssets.emptyNotificationsIcon,
+                    text: 'ما في أسئلة حالياً',
+                    text2: 'رح تظهر الأسئلة الشائعة هون أول ما تتوفر.',
+                    button: false,
+                  ),
+                );
+              }
+
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+                itemCount: state.faqs.length,
+                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                itemBuilder: (context, index) {
+                  final faq = state.faqs[index];
+                  return FaqCard(
+                    question: faq.question,
+                    answer: faq.answer,
+                    isExpanded: _expandedIndex == index,
+                    onTap: () {
+                      setState(() {
+                        _expandedIndex =
+                            _expandedIndex == index ? null : index;
+                      });
+                    },
+                  );
                 },
               );
             },
@@ -68,14 +108,4 @@ class _FaqsViewState extends State<FaqsView> {
       ),
     );
   }
-}
-
-class _FaqItem {
-  const _FaqItem({
-    required this.question,
-    required this.answer,
-  });
-
-  final String question;
-  final String answer;
 }

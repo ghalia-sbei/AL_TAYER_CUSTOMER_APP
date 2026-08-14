@@ -74,7 +74,7 @@ class _LoginViewState extends State<LoginView> {
                     const AppTitleSubtitle(
                       title: 'أهلاً بعودتك 👋',
                       subtitle:
-                          'سجل دخولك ببريدك الإلكتروني وكلمة المرور، وكمل طلباتك بكل سهولة.',
+                          'سجل دخولك ببريدك الإلكتروني أو رقم الهاتف وكلمة المرور، وكمل طلباتك بكل سهولة.',
                     ),
                     const SizedBox(height: 28),
                     AppTextField(

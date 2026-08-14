@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:al_tayer_customer_app/app/di/service_locator.dart';
 import 'package:al_tayer_customer_app/app/router/route_names.dart';
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
@@ -16,9 +18,14 @@ import 'package:al_tayer_customer_app/features/home/presentation/widgets/points_
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/time_sheet.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/vehicle_card.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
-import 'package:al_tayer_customer_app/features/orders/presentation/widgets/my_order_card.dart';
-import 'package:al_tayer_customer_app/features/tracking_order/presentation/widgets/order_progress_bar.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/vehicle_service_model.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/stop_model.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
+import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_cubit.dart';
+import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class HomeView extends StatefulWidget {
@@ -35,53 +42,51 @@ class _HomeViewState extends State<HomeView> {
   final AuthRepository _authRepository = getIt<AuthRepository>();
   final CustomerProfileService _customerProfileService =
       getIt<CustomerProfileService>();
-  final PageController _ongoingOrdersController = PageController();
-  int? _selectedVehicleIndex;
   bool _isLoggingOut = false;
-  PointsCardState _pointsCardState = PointsCardState.midpoint;
+  PointsCardState _pointsCardState = PointsCardState.defaultState;
   String? _scheduledDateLabel;
   String? _scheduledTimeLabel;
   late bool _showActiveOrder;
-  var _ongoingOrderIndex = 0;
+  bool _isOpeningOrderType = false;
+  SelectedLocationResult? _pickup;
+  SelectedLocationResult? _dropoff;
+  final List<SelectedLocationResult> _midStops = [];
 
-  static const _ongoingOrders = [
-    _OngoingHomeOrder(
-      pickupTitle: 'نقطة التعبئة',
-      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
-      deliveryTitle: 'نقطة التسليم الأخيرة',
-      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
-      midStopsCount: 3,
-      priceLabel: '50,000 ل.س',
-      vehicleLabel: 'فان',
-      progressBarState: OrderProgressBarState.waiting,
-    ),
-    _OngoingHomeOrder(
-      pickupTitle: 'نقطة التعبئة',
-      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
-      deliveryTitle: 'نقطة التسليم الأخيرة',
-      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
-      midStopsCount: 2,
-      priceLabel: '35,000 ل.س',
-      vehicleLabel: 'موتور',
-      vehicleIconAsset: AppAssets.vehicleMotorcycleIcon,
-      progressBarState: OrderProgressBarState.searchingForDriver,
-    ),
-    _OngoingHomeOrder(
-      pickupTitle: 'نقطة التعبئة',
-      pickupSubtitle: 'الباء الجديد, شارع الثورة, دمشق',
-      deliveryTitle: 'نقطة التسليم الأخيرة',
-      deliverySubtitle: 'مدينة الشباب, كفرسوسة, دمشق',
-      midStopsCount: 1,
-      priceLabel: '80,000 ل.س',
-      vehicleLabel: 'فان',
-      progressBarState: OrderProgressBarState.pendingDelivery,
-    ),
-  ];
+  static const _maxMidStops = 5;
+
+  bool get _locationsLocked => widget.args.lockLocations;
+  bool get _scheduleLocked => widget.args.lockSchedule;
+
+  PlaceOrderCubit get _cubit => getIt<PlaceOrderCubit>();
 
   @override
   void initState() {
     super.initState();
     _showActiveOrder = widget.args.showActiveOrder;
+    _hydrateFromCubit();
+    _cubit.loadVehicleTypes();
+    _cubit.loadLookups();
+    unawaited(getIt<ReferralCubit>().ensureLoaded());
+  }
+
+  void _hydrateFromCubit() {
+    final cubitState = _cubit.state;
+    for (final stop in cubitState.stops) {
+      final result = SelectedLocationResult.fromStop(stop);
+      if (stop.isPickup) {
+        _pickup = result;
+      } else if (stop.isDropoff) {
+        _dropoff = result;
+      } else {
+        _midStops.add(result);
+      }
+    }
+    final scheduledAt = cubitState.scheduledAt;
+    if (scheduledAt != null) {
+      _pointsCardState = PointsCardState.later;
+      _scheduledDateLabel = _formatDate(scheduledAt);
+      _scheduledTimeLabel = _formatTime(scheduledAt);
+    }
   }
 
   @override
@@ -91,63 +96,6 @@ class _HomeViewState extends State<HomeView> {
       _showActiveOrder = widget.args.showActiveOrder;
     }
   }
-
-  @override
-  void dispose() {
-    _ongoingOrdersController.dispose();
-    super.dispose();
-  }
-
-  static const _vehicles = [
-    _VehicleItem(
-      title: 'موتور',
-      iconAsset: AppAssets.vehicleMotorcycleIcon,
-      description: 'مثالي للخضراوات، الأكل، الأغراض الصغيرة و الوثائق.',
-      volumeLabel: '0.3*0.3*0.3 متر',
-      weightLabel: 'حد أقصى 10 كغ',
-      additionalServices: [
-        VehicleAdditionalService.checkbox(
-          id: 'thermal_bag',
-          title: 'حقيبة حرارية',
-          trailingLabel: 'مجاناً',
-        ),
-      ],
-    ),
-    _VehicleItem(title: 'سيارة', iconAsset: AppAssets.vehicleCarIcon),
-    _VehicleItem(title: 'بيك أب', iconAsset: AppAssets.vehicleSmallTruckIcon),
-    _VehicleItem(title: 'فان', iconAsset: AppAssets.vehicleSchoolBusIcon),
-    _VehicleItem(
-      title: 'براد صغير',
-      iconAsset: AppAssets.vehicleBigTruckIcon,
-      description:
-          'مثالية لتوصيل الأغراض الصغيرة، سرير مفرد، أريكة تتسع لشخصين، طاولة طعام صغيرة.',
-      volumeLabel: '2.8*1.5*1.5 متر',
-      weightLabel: 'حد أقصى 1000 كغ',
-      additionalServices: [
-        VehicleAdditionalService.expandableRadios(
-          id: 'door_to_door',
-          title: 'تحميل و تفريغ من الباب للباب',
-          options: [
-            VehicleServiceRadioOption(
-              id: 'driver_only',
-              label: 'السائق فقط',
-              priceLabel: '50 ل.س',
-            ),
-            VehicleServiceRadioOption(
-              id: 'driver_one_helper',
-              label: 'السائق + مساعد واحد',
-              priceLabel: '120 ل.س',
-            ),
-            VehicleServiceRadioOption(
-              id: 'driver_two_helpers',
-              label: 'السائق + مساعدين اثنين',
-              priceLabel: '180 ل.س',
-            ),
-          ],
-        ),
-      ],
-    ),
-  ];
 
   String _formatDate(DateTime date) {
     final day = date.day.toString().padLeft(2, '0');
@@ -163,36 +111,59 @@ class _HomeViewState extends State<HomeView> {
   }
 
   Future<void> _openTimeSheet() async {
+    if (_scheduleLocked) return;
     final result = await TimeSheet.show(context);
-    if (!mounted || result == null) {
-      return;
-    }
+    if (!mounted || result == null) return;
 
-    setState(() {
-      if (result.isNow) {
+    if (result.isNow) {
+      _cubit.setScheduledAt(null);
+      setState(() {
         _pointsCardState = PointsCardState.defaultState;
         _scheduledDateLabel = null;
         _scheduledTimeLabel = null;
-      } else {
-        final scheduledAt = result.scheduledAt!;
+      });
+    } else {
+      final scheduledAt = result.scheduledAt!;
+      _cubit.setScheduledAt(scheduledAt);
+      setState(() {
         _pointsCardState = PointsCardState.later;
         _scheduledDateLabel = _formatDate(scheduledAt);
         _scheduledTimeLabel = _formatTime(scheduledAt);
-      }
-    });
+      });
+    }
+    unawaited(_presentOrderTypeSheet());
   }
 
   Future<void> _openOrderTypeSheet() async {
-    final result = await OrderTypeSheet.show(context);
+    final result = await OrderTypeSheet.show(
+      context,
+      initialSelectedId: _cubit.state.isPriority ? 'priority' : 'normal',
+    );
     if (!mounted || result == null) return;
+
+    _cubit.setIsPriority(result.selectedOptionId == 'priority');
     context.pushNamed(RouteNames.moreDetails);
   }
 
-  Future<void> _handleLogout({required bool logoutAll}) async {
-    if (_isLoggingOut) {
-      return;
+  Future<void> _presentOrderTypeSheet() async {
+    if (!mounted || _isOpeningOrderType) return;
+    if (_cubit.state.selectedVehicleIndex == null) return;
+    _isOpeningOrderType = true;
+    try {
+      await _openOrderTypeSheet();
+    } finally {
+      _isOpeningOrderType = false;
     }
+  }
 
+  Future<void> _onVehicleSelected(int index) async {
+    await _cubit.selectVehicle(index);
+    if (!mounted) return;
+    await _presentOrderTypeSheet();
+  }
+
+  Future<void> _handleLogout({required bool logoutAll}) async {
+    if (_isLoggingOut) return;
     setState(() => _isLoggingOut = true);
     _scaffoldKey.currentState?.closeDrawer();
 
@@ -200,288 +171,332 @@ class _HomeViewState extends State<HomeView> {
         ? await _authRepository.logoutAll()
         : await _authRepository.logout();
 
-    if (!mounted) {
-      return;
-    }
-
+    if (!mounted) return;
     setState(() => _isLoggingOut = false);
 
     result.fold(
       (failure) => AppSnackbar.showFailure(context, failure),
-      (_) => context.goNamed(RouteNames.login),
+      (_) {
+        getIt<ReferralCubit>().reset();
+        context.goNamed(RouteNames.login);
+      },
     );
   }
 
   Future<void> _openProfile() async {
     _scaffoldKey.currentState?.closeDrawer();
     final result = await _customerProfileService.ensureProfileLoaded();
-    if (!mounted) {
-      return;
-    }
-
+    if (!mounted) return;
     result.fold(
       (failure) => AppSnackbar.showFailure(context, failure),
       (_) => context.pushNamed(RouteNames.profile),
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        key: _scaffoldKey,
-        backgroundColor: AppColors.gray100,
-        drawer: Drawer(
-          width: SideBar.width,
-          backgroundColor: AppColors.gray100,
-          elevation: 0,
-          child: SideBar(
-            onAccountTap: _openProfile,
-            onTabSelected: (index) {
-              if (index == 0) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.myWallet);
-                return;
-              }
-              if (index == 1) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.myOrders);
-                return;
-              }
-              if (index == 2) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.myLocations);
-                return;
-              }
-              if (index == 3) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.myFavoriteDrivers);
-                return;
-              }
-              if (index == 4) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.myCoupons);
-                return;
-              }
-              if (index == 5) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.referralCode);
-                return;
-              }
-              if (index == 6) {
-                _scaffoldKey.currentState?.closeDrawer();
-                context.pushNamed(RouteNames.settings);
-              }
-            },
-            onLogoutFromThisDevice: () => _handleLogout(logoutAll: false),
-            onLogoutFromAllDevices: () => _handleLogout(logoutAll: true),
-          ),
-        ),
-        onDrawerChanged: (isOpened) {
-          if (isOpened) {
-            _customerProfileService.ensureProfileLoaded();
-          }
-        },
-        appBar: AppBarHome(
-          onMenuPressed: () => _scaffoldKey.currentState?.openDrawer(),
-          onNotificationPressed: () =>
-              context.pushNamed(RouteNames.notifications),
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_showActiveOrder) ...[
-                  Text(
-                    'جارية الآن',
-                    style: AppTextStyles.arabicBold22.copyWith(
-                      color: AppColors.gray950,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 186,
-                    child: PageView.builder(
-                      controller: _ongoingOrdersController,
-                      itemCount: _ongoingOrders.length,
-                      onPageChanged: (index) {
-                        setState(() => _ongoingOrderIndex = index);
-                      },
-                      itemBuilder: (context, index) {
-                        final order = _ongoingOrders[index];
-                        return Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 2),
-                          child: MyOrderCard(
-                            type: MyOrderCardType.forHome,
-                            pickupTitle: order.pickupTitle,
-                            pickupSubtitle: order.pickupSubtitle,
-                            deliveryTitle: order.deliveryTitle,
-                            deliverySubtitle: order.deliverySubtitle,
-                            midStopsCount: order.midStopsCount,
-                            priceLabel: order.priceLabel,
-                            vehicleLabel: order.vehicleLabel,
-                            vehicleIconAsset: order.vehicleIconAsset,
-                            progressBarState: order.progressBarState,
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _OngoingOrdersIndicator(
-                    count: _ongoingOrders.length,
-                    activeIndex: _ongoingOrderIndex,
-                  ),
-                  const SizedBox(height: 24),
-                ],
-                PointsCard(
-                  state: _pointsCardState,
-                  scheduledDateLabel: _scheduledDateLabel,
-                  scheduledTimeLabel: _scheduledTimeLabel,
-                  onAddStopPressed: () {},
-                  onRefuelPressed: _openTimeSheet,
-                  onPointPressed: (pointTitle) {
-                    context.pushNamed(
-                      RouteNames.selectLocation,
-                      extra: SelectLocationArgs(searchHint: pointTitle),
-                    );
-                  },
-                ),
-                const SizedBox(height: 30),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Text(
-                      'المركبات المتاحة',
-                      style: AppTextStyles.arabicBold22.copyWith(
-                        color: AppColors.gray950,
-                      ),
-                    ),
-                    const Spacer(),
-                    AppButton(
-                      text: 'كيف بقرر؟',
-                      type: AppButtonType.secondary,
-                      size: AppButtonSize.medium,
-                      borderRadius: 8,
-                      horizontalPadding: 10,
-                      buttonHeight: 35,
-                      textStyle: AppTextStyles.arabicBold16,
-                      onPressed: () =>
-                          context.pushNamed(RouteNames.vehiclesGuide),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                for (var index = 0; index < _vehicles.length; index++) ...[
-                  if (index > 0) const SizedBox(height: 12),
-                  VehicleCard(
-                    title: _vehicles[index].title,
-                    iconAsset: _vehicles[index].iconAsset,
-                    description: _vehicles[index].description,
-                    volumeLabel: _vehicles[index].volumeLabel,
-                    weightLabel: _vehicles[index].weightLabel,
-                    state: _selectedVehicleIndex == index
-                        ? VehicleCardState.selected
-                        : VehicleCardState.defaultState,
-                    onTap: () {
-                      setState(() => _selectedVehicleIndex = index);
-                      _openOrderTypeSheet();
-                    },
-                  ),
-                  if (_selectedVehicleIndex == index &&
-                      _vehicles[index].additionalServices.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    AdditionalServicesSection(
-                      key: ValueKey('services_$index'),
-                      services: _vehicles[index].additionalServices,
-                    ),
-                  ],
-                ],
-                const SizedBox(height: 24),
-              ],
-            ),
-          ),
-        ),
+  Future<void> _onPointPressed(int index, String pointTitle) async {
+    final isPickup = index == 0;
+    final isDropoff = index == _midStops.length + 1;
+    final stopType = isPickup
+        ? 'pickup'
+        : isDropoff
+            ? 'dropoff'
+            : 'intermediate';
+    final midIndex = isPickup || isDropoff ? null : index - 1;
+
+    final result = await context.pushNamed<SelectedLocationResult>(
+      RouteNames.selectLocation,
+      extra: SelectLocationArgs(
+        searchHint: pointTitle,
+        isOrderStop: true,
+        stopType: stopType,
       ),
     );
+    if (!mounted || result == null) return;
+    _applyStop(
+      stopType: stopType,
+      midIndex: midIndex,
+      result: result,
+    );
   }
-}
 
-class _OngoingHomeOrder {
-  const _OngoingHomeOrder({
-    required this.pickupTitle,
-    required this.pickupSubtitle,
-    required this.deliveryTitle,
-    required this.deliverySubtitle,
-    required this.priceLabel,
-    required this.vehicleLabel,
-    required this.progressBarState,
-    this.midStopsCount,
-    this.vehicleIconAsset = AppAssets.vehicleSchoolBusIcon,
-  });
+  Future<void> _onAddStopPressed() async {
+    if (_midStops.length >= _maxMidStops) {
+      AppSnackbar.show(
+        context,
+        text: 'يمكنك إضافة 5 نقاط توقف كحد أقصى',
+        type: AppSnackbarType.warning,
+      );
+      return;
+    }
+    final result = await context.pushNamed<SelectedLocationResult>(
+      RouteNames.selectLocation,
+      extra: const SelectLocationArgs(
+        searchHint: 'نقطة توقف متوسطة',
+        isOrderStop: true,
+        stopType: 'intermediate',
+      ),
+    );
+    if (!mounted || result == null) return;
+    _applyStop(stopType: 'intermediate', result: result);
+  }
 
-  final String pickupTitle;
-  final String pickupSubtitle;
-  final String deliveryTitle;
-  final String deliverySubtitle;
-  final int? midStopsCount;
-  final String priceLabel;
-  final String vehicleLabel;
-  final String vehicleIconAsset;
-  final OrderProgressBarState progressBarState;
-}
+  void _applyStop({
+    required String stopType,
+    required SelectedLocationResult result,
+    int? midIndex,
+  }) {
+    setState(() {
+      if (stopType == 'pickup') {
+        _pickup = result;
+      } else if (stopType == 'dropoff') {
+        _dropoff = result;
+      } else if (midIndex != null && midIndex >= 0 && midIndex < _midStops.length) {
+        _midStops[midIndex] = result;
+      } else if (_midStops.length < _maxMidStops) {
+        _midStops.add(result);
+      }
+    });
+    _syncStopsToCubit();
+    unawaited(_presentOrderTypeSheet());
+  }
 
-class _OngoingOrdersIndicator extends StatelessWidget {
-  const _OngoingOrdersIndicator({
-    required this.count,
-    required this.activeIndex,
-  });
+  void _onMidStopRemoved(int midIndex) {
+    if (midIndex < 0 || midIndex >= _midStops.length) return;
+    setState(() => _midStops.removeAt(midIndex));
+    _syncStopsToCubit();
+    unawaited(_presentOrderTypeSheet());
+  }
 
-  final int count;
-  final int activeIndex;
+  void _syncStopsToCubit() {
+    final stops = <OrderStopModel>[
+      if (_pickup != null) _pickup!.toStop('pickup'),
+      for (final mid in _midStops) mid.toStop('intermediate'),
+      if (_dropoff != null) _dropoff!.toStop('dropoff'),
+    ];
+    _cubit.setStops(stops);
+  }
+
+  List<VehicleAdditionalService> _mapServices(
+    List<VehicleServiceModel> services,
+  ) {
+    return services.map((s) {
+      if (s.isPerUnit && s.maxQuantity != null && s.maxQuantity! > 1) {
+        final options = <VehicleServiceRadioOption>[];
+        for (var q = s.minQuantity ?? 1; q <= s.maxQuantity!; q++) {
+          final price = s.amount * q;
+          final label = q == 1 ? s.name : '${s.name} × $q';
+          options.add(VehicleServiceRadioOption(
+            id: '${s.id}_$q',
+            label: label,
+            priceLabel: '${_formatAmount(price)} ل.س',
+          ));
+        }
+        return VehicleAdditionalService.expandableRadios(
+          id: s.id.toString(),
+          title: s.name,
+          options: options,
+        );
+      }
+      return VehicleAdditionalService.checkbox(
+        id: s.id.toString(),
+        title: s.name,
+        trailingLabel: s.amountLabel,
+      );
+    }).toList();
+  }
+
+  static String _formatAmount(double value) {
+    if (value == value.roundToDouble()) return value.toInt().toString();
+    return value.toStringAsFixed(2);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        for (var i = 0; i < count; i++) ...[
-          if (i > 0) const SizedBox(width: 6),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            width: i == activeIndex ? 20 : 6,
-            height: 6,
-            decoration: BoxDecoration(
-              color: i == activeIndex
-                  ? AppColors.primary500
-                  : AppColors.gray200,
-              borderRadius: BorderRadius.circular(3),
+    return BlocBuilder<PlaceOrderCubit, PlaceOrderState>(
+      bloc: _cubit,
+      builder: (context, cubitState) {
+        final vehicles = cubitState.vehicleTypes;
+        final selectedIdx = cubitState.selectedVehicleIndex;
+
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: AppColors.gray100,
+            drawer: Drawer(
+              width: SideBar.width,
+              backgroundColor: AppColors.gray100,
+              elevation: 0,
+              child: BlocBuilder<ReferralCubit, ReferralState>(
+                bloc: getIt<ReferralCubit>(),
+                builder: (context, referralState) {
+                  return SideBar(
+                    referralBadgeText: referralState.info?.drawerBadgeText,
+                    onAccountTap: _openProfile,
+                    onTabSelected: (index) {
+                      _scaffoldKey.currentState?.closeDrawer();
+                      switch (index) {
+                        case 0:
+                          context.pushNamed(RouteNames.myWallet);
+                        case 1:
+                          context.pushNamed(RouteNames.myOrders);
+                        case 2:
+                          context.pushNamed(RouteNames.myLocations);
+                        case 3:
+                          context.pushNamed(RouteNames.myFavoriteDrivers);
+                        case 4:
+                          context.pushNamed(RouteNames.myCoupons);
+                        case 5:
+                          context.pushNamed(RouteNames.referralCode);
+                        case 6:
+                          context.pushNamed(RouteNames.settings);
+                      }
+                    },
+                    onLogoutFromThisDevice: () =>
+                        _handleLogout(logoutAll: false),
+                    onLogoutFromAllDevices: () =>
+                        _handleLogout(logoutAll: true),
+                  );
+                },
+              ),
+            ),
+            onDrawerChanged: (isOpened) {
+              if (isOpened) {
+                _customerProfileService.ensureProfileLoaded();
+                unawaited(getIt<ReferralCubit>().ensureLoaded());
+              }
+            },
+            appBar: AppBarHome(
+              onMenuPressed: () =>
+                  _scaffoldKey.currentState?.openDrawer(),
+              onNotificationPressed: () =>
+                  context.pushNamed(RouteNames.notifications),
+            ),
+            body: SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PointsCard(
+                      state: _pointsCardState,
+                      locationsLocked: _locationsLocked,
+                      scheduleLocked: _scheduleLocked,
+                      scheduledDateLabel: _scheduledDateLabel,
+                      scheduledTimeLabel: _scheduledTimeLabel,
+                      midStopCount: _midStops.length,
+                      pickupLabel: _pickup?.displayTitle,
+                      dropoffLabel: _dropoff?.displayTitle,
+                      midStopLabels: [
+                        for (final stop in _midStops) stop.displayTitle,
+                      ],
+                      onAddStopPressed: _locationsLocked ||
+                              _midStops.length >= _maxMidStops
+                          ? null
+                          : _onAddStopPressed,
+                      onRefuelPressed:
+                          _scheduleLocked ? null : _openTimeSheet,
+                      onPointPressed:
+                          _locationsLocked ? null : _onPointPressed,
+                      onMidStopRemoved:
+                          _locationsLocked ? null : _onMidStopRemoved,
+                    ),
+                    const SizedBox(height: 30),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Text(
+                          'المركبات المتاحة',
+                          style: AppTextStyles.arabicBold22.copyWith(
+                            color: AppColors.gray950,
+                          ),
+                        ),
+                        const Spacer(),
+                        AppButton(
+                          text: 'كيف بقرر؟',
+                          type: AppButtonType.secondary,
+                          size: AppButtonSize.medium,
+                          borderRadius: 8,
+                          horizontalPadding: 10,
+                          buttonHeight: 35,
+                          textStyle: AppTextStyles.arabicBold16,
+                          onPressed: () =>
+                              context.pushNamed(RouteNames.vehiclesGuide),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    if (cubitState.isLoadingVehicles && vehicles.isEmpty)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(vertical: 32),
+                          child: CircularProgressIndicator(),
+                        ),
+                      )
+                    else
+                      for (var index = 0;
+                          index < vehicles.length;
+                          index++) ...[
+                        if (index > 0) const SizedBox(height: 12),
+                        VehicleCard(
+                          title: vehicles[index].name,
+                          iconAsset: _vehicleIconAsset(vehicles[index].name),
+                          description:
+                              vehicles[index].description ?? '',
+                          volumeLabel: vehicles[index].dimensionsLabel.isEmpty
+                              ? 'الحجم'
+                              : vehicles[index].dimensionsLabel,
+                          weightLabel: vehicles[index].weightLabel.isEmpty
+                              ? 'الوزن'
+                              : vehicles[index].weightLabel,
+                          state: selectedIdx == index
+                              ? VehicleCardState.selected
+                              : VehicleCardState.defaultState,
+                          onTap: () => _onVehicleSelected(index),
+                        ),
+                        if (selectedIdx == index &&
+                            cubitState.vehicleServices.isNotEmpty) ...[
+                          const SizedBox(height: 16),
+                          AdditionalServicesSection(
+                            key: ValueKey('services_$index'),
+                            services: _mapServices(
+                              cubitState.vehicleServices,
+                            ),
+                            onServiceToggled: (serviceId, quantity) {
+                              final id = int.tryParse(
+                                serviceId.split('_').first,
+                              );
+                              if (id == null) return;
+                              _cubit.toggleService(id, quantity: quantity);
+                              unawaited(_presentOrderTypeSheet());
+                            },
+                          ),
+                        ],
+                      ],
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
             ),
           ),
-        ],
-      ],
+        );
+      },
     );
   }
-}
 
-class _VehicleItem {
-  const _VehicleItem({
-    required this.title,
-    required this.iconAsset,
-    this.description = 'الوصف',
-    this.volumeLabel = 'الحجم',
-    this.weightLabel = 'الوزن',
-    this.additionalServices = const [],
-  });
-
-  final String title;
-  final String iconAsset;
-  final String description;
-  final String volumeLabel;
-  final String weightLabel;
-  final List<VehicleAdditionalService> additionalServices;
+  /// Maps vehicle name to a local SVG asset for the icon fallback.
+  static String _vehicleIconAsset(String name) {
+    final lower = name.toLowerCase();
+    if (lower.contains('موتور') || lower.contains('دراجة')) {
+      return AppAssets.vehicleMotorcycleIcon;
+    }
+    if (lower.contains('سيارة')) return AppAssets.vehicleCarIcon;
+    if (lower.contains('بيك')) return AppAssets.vehicleSmallTruckIcon;
+    if (lower.contains('فان')) return AppAssets.vehicleSchoolBusIcon;
+    if (lower.contains('براد')) return AppAssets.vehicleBigTruckIcon;
+    return AppAssets.vehicleSchoolBusIcon;
+  }
 }

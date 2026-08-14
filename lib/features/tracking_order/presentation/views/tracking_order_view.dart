@@ -87,6 +87,7 @@ class _TrackingOrderViewState extends State<TrackingOrderView> {
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.gray100,
+        resizeToAvoidBottomInset: false,
         appBar: _buildAppBar(),
         body: Stack(
           fit: StackFit.expand,

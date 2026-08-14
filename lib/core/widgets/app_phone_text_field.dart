@@ -20,7 +20,7 @@ class AppPhoneTextField extends StatefulWidget {
     this.label = 'Label',
     this.hintText = 'رقم الهاتف',
     this.supportingText,
-    this.maxLength = 10,
+    this.maxLength = 9,
   });
 
   /// Use for preview/testing. When null, state is derived from focus and text.

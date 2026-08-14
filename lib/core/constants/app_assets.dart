@@ -348,6 +348,30 @@ class AppAssets {
   static const String referralGiftIcon = 'assets/icons/referral icons/gift.svg';
 
   static const String splashBackground = 'assets/splash background.png';
+  static const String splashAnimation = 'assets/lottie/splash.json';
+  static const String loadingAnimation = 'assets/lottie/loading.json';
+
+  static const String splashIcon1 = 'assets/icons/splash screen icons/1.svg';
+  static const String splashIcon2 = 'assets/icons/splash screen icons/2.svg';
+  static const String splashIcon3 = 'assets/icons/splash screen icons/3.svg';
+  static const String splashIcon4 = 'assets/icons/splash screen icons/4.svg';
+  static const String splashIcon5 = 'assets/icons/splash screen icons/5.svg';
+  static const String splashIcon6 = 'assets/icons/splash screen icons/6.svg';
+  static const String splashIcon7 = 'assets/icons/splash screen icons/7.svg';
+  static const String splashIcon8 = 'assets/icons/splash screen icons/8.svg';
+  static const String splashIcon9 = 'assets/icons/splash screen icons/9.svg';
+
+  static const List<String> splashIconFrames = [
+    splashIcon1,
+    splashIcon2,
+    splashIcon3,
+    splashIcon4,
+    splashIcon5,
+    splashIcon6,
+    splashIcon7,
+    splashIcon8,
+    splashIcon9,
+  ];
 
   // Transaction card icons
   static const String transactionMoneyReceiveIcon =

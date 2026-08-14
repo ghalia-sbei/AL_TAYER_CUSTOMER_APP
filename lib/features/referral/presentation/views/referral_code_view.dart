@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 class ReferralCodeView extends StatefulWidget {
   const ReferralCodeView({super.key});
@@ -26,14 +27,39 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
   @override
   void initState() {
     super.initState();
-    _codeController = TextEditingController();
-    context.read<ReferralCubit>().load();
+    final cubit = context.read<ReferralCubit>();
+    _codeController = TextEditingController(
+      text: cubit.state.info?.referralCode ?? '',
+    );
+    cubit.load();
   }
 
   @override
   void dispose() {
     _codeController.dispose();
     super.dispose();
+  }
+
+  Future<void> _shareInvite(String text) async {
+    if (text.trim().isEmpty) return;
+    final box = context.findRenderObject() as RenderBox?;
+    try {
+      await Share.share(
+        text,
+        subject: 'دعوة للانضمام إلى تطبيق الطائر',
+        sharePositionOrigin: box == null
+            ? null
+            : box.localToGlobal(Offset.zero) & box.size,
+      );
+    } on MissingPluginException {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) return;
+      AppSnackbar.show(
+        context,
+        text: 'أعد تشغيل التطبيق بالكامل ثم حاول المشاركة مرة أخرى',
+        type: AppSnackbarType.warning,
+      );
+    }
   }
 
   Future<void> _copyCode(String code) async {
@@ -62,6 +88,7 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
           child: BlocConsumer<ReferralCubit, ReferralState>(
             listenWhen: (previous, current) =>
                 previous.info?.referralCode != current.info?.referralCode ||
+                previous.status != current.status ||
                 previous.errorMessage != current.errorMessage,
             listener: (context, state) {
               final code = state.info?.referralCode ?? '';
@@ -106,8 +133,7 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
                           type: AppButtonType.primary,
                           size: AppButtonSize.large,
                           isExpanded: false,
-                          onPressed: () =>
-                              context.read<ReferralCubit>().load(),
+                          onPressed: () => context.read<ReferralCubit>().load(),
                         ),
                       ],
                     ),
@@ -116,9 +142,19 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
               }
 
               final info = state.info;
-              final rewardAmount = info?.rewardAmountLabel ?? '';
+              final rewardAmount = info?.referrerRewardAmountLabel ?? '';
+              final friendRewardAmount =
+                  info?.newCustomerRewardAmountLabel ?? '';
               final currencyLabel = info?.currencyLabel ?? '';
               final code = info?.referralCode ?? '';
+              if (code.isNotEmpty && _codeController.text != code) {
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  if (!mounted) return;
+                  if (_codeController.text != code) {
+                    _codeController.text = code;
+                  }
+                });
+              }
 
               return SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
@@ -142,7 +178,7 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'ادعُ أصدقاءك للتطبيق واحصل على $rewardAmount $currencyLabel ككوبونات توصيل عند انضمامهم.',
+                      'ادعُ أصدقاءك للتطبيق واحصل على $rewardAmount $currencyLabel، وصديقك يحصل على $friendRewardAmount $currencyLabel ككوبونات توصيل عند انضمامه.',
                       textAlign: TextAlign.center,
                       style: AppTextStyles.arabicRegular14.copyWith(
                         color: AppColors.gray500,
@@ -192,7 +228,9 @@ class _ReferralCodeViewState extends State<ReferralCodeView> {
                           BlendMode.srcIn,
                         ),
                       ),
-                      onPressed: () {},
+                      onPressed: info == null || code.isEmpty
+                          ? null
+                          : () => _shareInvite(info.inviteShareText),
                     ),
                     const SizedBox(height: 30),
                     const _HowItWorksBox(),

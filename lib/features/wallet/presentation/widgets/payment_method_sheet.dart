@@ -5,7 +5,7 @@ import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/features/wallet/presentation/widgets/payment_option_tile.dart';
 import 'package:flutter/material.dart';
 
-enum PaymentMethod { mtnCash, electronic }
+enum PaymentMethod { electronic }
 
 class PaymentMethodSheetResult {
   const PaymentMethodSheetResult({required this.method});
@@ -43,7 +43,7 @@ class _PaymentMethodSheetState extends State<PaymentMethodSheet> {
   @override
   void initState() {
     super.initState();
-    _selected = widget.initialMethod ?? PaymentMethod.mtnCash;
+    _selected = widget.initialMethod ?? PaymentMethod.electronic;
   }
 
   @override
@@ -66,14 +66,12 @@ class _PaymentMethodSheetState extends State<PaymentMethodSheet> {
                 ),
               ),
               const SizedBox(height: 16),
-              PaymentOptionTile(
+              const PaymentOptionTile(
                 title: 'كاش MTN',
                 subtitle: 'لا تحتاج سوى لرقم هاتفك',
                 iconAsset: AppAssets.mtnIcon,
-                state: _selected == PaymentMethod.mtnCash
-                    ? PaymentOptionTileState.selected
-                    : PaymentOptionTileState.defaultState,
-                onTap: () => setState(() => _selected = PaymentMethod.mtnCash),
+                enabled: false,
+                badgeLabel: 'قريبا',
               ),
               const SizedBox(height: 10),
               PaymentOptionTile(

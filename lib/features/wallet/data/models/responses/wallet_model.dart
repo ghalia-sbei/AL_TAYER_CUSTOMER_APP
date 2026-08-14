@@ -1,10 +1,16 @@
 class WalletModel {
-  const WalletModel({required this.balance, required this.currency});
+  const WalletModel({
+    required this.balance,
+    required this.currency,
+    this.currencyLabelOverride,
+  });
 
   final String balance;
   final String currency;
+  final String? currencyLabelOverride;
 
-  String get currencyLabel => currency == 'SYP' ? 'ل.س' : currency;
+  String get currencyLabel =>
+      currencyLabelOverride ?? (currency == 'SYP' ? 'ل.س' : currency);
 
   String get balanceLabel => '${_formatAmount(balance)} $currencyLabel';
 
@@ -12,6 +18,7 @@ class WalletModel {
     return WalletModel(
       balance: (json['balance'] as String?) ?? '0',
       currency: (json['currency'] as String?) ?? '',
+      currencyLabelOverride: json['currency_label'] as String?,
     );
   }
 

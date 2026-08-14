@@ -21,9 +21,20 @@ class ApiErrorParser {
 
     final message = map['message'];
     if (message is String && message.isNotEmpty) {
-      return message;
+      return humanize(message);
     }
 
     return null;
+  }
+
+  /// Google/maps proxy timeouts come back as raw cURL text from the backend.
+  static String humanize(String message) {
+    final lower = message.toLowerCase();
+    if (lower.contains('curl error 28') ||
+        lower.contains('places.googleapis.com') ||
+        lower.contains('routes.googleapis.com')) {
+      return 'تعذر الاتصال بخدمة الخرائط. حاول مرة أخرى لاحقاً.';
+    }
+    return message;
   }
 }

@@ -89,7 +89,7 @@ class _EditOrderViewState extends State<EditOrderView> {
                         onRefuelPressed: () {
                           // Wired when refill flow is ready.
                         },
-                        onPointPressed: (_) {
+                        onPointPressed: (index, title) {
                           // Wired when edit-point flow is ready.
                         },
                       ),
@@ -104,14 +104,14 @@ class _EditOrderViewState extends State<EditOrderView> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  const DeliveryItemDetailsForm(
-                    typesExpanded: false,
-                    valueExpanded: true,
-                    dimensionsExpanded: true,
-                    weightExpanded: false,
-                    handlingExpanded: false,
-                    showChooseLargerVehicle: false,
-                  ),
+                  // const DeliveryItemDetailsForm(
+                  //   typesExpanded: false,
+                  //   valueExpanded: true,
+                  //   dimensionsExpanded: true,
+                  //   weightExpanded: false,
+                  //   handlingExpanded: false,
+                  //   showChooseLargerVehicle: false,
+                  // ),
                   const SizedBox(height: 20),
                   Text(
                     'ملاحظات السائق',

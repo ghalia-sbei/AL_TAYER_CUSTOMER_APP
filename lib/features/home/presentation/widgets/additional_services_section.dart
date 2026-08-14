@@ -39,10 +39,17 @@ class VehicleAdditionalService {
   final List<VehicleServiceRadioOption> options;
 }
 
+typedef ServiceToggleCallback = void Function(String serviceId, int quantity);
+
 class AdditionalServicesSection extends StatefulWidget {
-  const AdditionalServicesSection({super.key, required this.services});
+  const AdditionalServicesSection({
+    super.key,
+    required this.services,
+    this.onServiceToggled,
+  });
 
   final List<VehicleAdditionalService> services;
+  final ServiceToggleCallback? onServiceToggled;
 
   @override
   State<AdditionalServicesSection> createState() =>
@@ -95,6 +102,7 @@ class _AdditionalServicesSectionState extends State<AdditionalServicesSection> {
               _checkedServiceIds.remove(service.id);
             }
           });
+          widget.onServiceToggled?.call(service.id, checked ? 1 : 0);
         },
       ),
       VehicleServiceType.expandableRadios => _ExpandableRadiosServiceCard(
@@ -115,6 +123,7 @@ class _AdditionalServicesSectionState extends State<AdditionalServicesSection> {
             _checkedServiceIds.remove(service.id);
             _selectedOptionIds.remove(service.id);
           });
+          widget.onServiceToggled?.call(service.id, 0);
         },
         onOptionSelected: (optionId) {
           setState(() {
@@ -122,6 +131,9 @@ class _AdditionalServicesSectionState extends State<AdditionalServicesSection> {
             _checkedServiceIds.add(service.id);
             _expandedServiceIds.add(service.id);
           });
+          final parts = optionId.split('_');
+          final quantity = parts.length > 1 ? int.tryParse(parts.last) ?? 1 : 1;
+          widget.onServiceToggled?.call(service.id, quantity);
         },
       ),
     };

@@ -1,6 +1,7 @@
 class RouteNames {
   RouteNames._();
 
+  static const String splash = 'splash';
   static const String onboarding = 'onboarding';
   static const String login = 'login';
   static const String signUp = 'signUp';
@@ -26,8 +27,6 @@ class RouteNames {
   static const String addLocation = 'addLocation';
   static const String myWallet = 'myWallet';
   static const String walletTopUp = 'walletTopUp';
-  static const String walletMtnCashPay = 'walletMtnCashPay';
-  static const String walletMtnCashOtp = 'walletMtnCashOtp';
   static const String myCoupons = 'myCoupons';
   static const String myFavoriteDrivers = 'myFavoriteDrivers';
   static const String driverDetails = 'driverDetails';
@@ -54,6 +53,7 @@ class RouteNames {
 class RoutePaths {
   RoutePaths._();
 
+  static const String splash = '/splash';
   static const String onboarding = '/onboarding';
   static const String login = '/login';
   static const String signUp = '/sign-up';
@@ -80,8 +80,6 @@ class RoutePaths {
   static const String addLocation = '/locations/add';
   static const String myWallet = '/wallet';
   static const String walletTopUp = '/wallet/top-up';
-  static const String walletMtnCashPay = '/wallet/top-up/mtn-cash';
-  static const String walletMtnCashOtp = '/wallet/top-up/mtn-cash/otp';
   static const String myCoupons = '/coupons';
   static const String myFavoriteDrivers = '/favorite-drivers';
   static const String driverDetails = '/favorite-drivers/details';

@@ -9,6 +9,9 @@ import 'package:al_tayer_customer_app/core/widgets/app_checkbox.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_counter.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_radio_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/cargo_category_model.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/handling_instruction_model.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/lookup_band_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/widgets/delivery_item_section_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -17,19 +20,47 @@ import 'package:permission_handler/permission_handler.dart';
 class DeliveryItemDetailsForm extends StatefulWidget {
   const DeliveryItemDetailsForm({
     super.key,
-    this.typesExpanded = true,
-    this.valueExpanded = true,
-    this.dimensionsExpanded = true,
-    this.weightExpanded = true,
-    this.handlingExpanded = true,
+    this.cargoCategories = const [],
+    this.handlingInstructions = const [],
+    this.declaredValueBands = const [],
+    this.weightBands = const [],
+    this.selectedCargoCategoryIds = const {},
+    this.selectedHandlingInstructionIds = const {},
+    this.selectedDeclaredValueBandId,
+    this.selectedWeightBandId,
+    this.packageCount = 1,
+    this.shipmentImagePaths = const [],
+    this.maxDimensionsLabel = '',
+    this.onCargoCategoryToggled,
+    this.onHandlingInstructionToggled,
+    this.onPackageCountChanged,
+    this.onDeclaredValueBandSelected,
+    this.onWeightBandSelected,
+    this.onImageAdded,
+    this.onImageRemoved,
+    this.onChooseLargerVehicle,
     this.showChooseLargerVehicle = true,
   });
 
-  final bool typesExpanded;
-  final bool valueExpanded;
-  final bool dimensionsExpanded;
-  final bool weightExpanded;
-  final bool handlingExpanded;
+  final List<CargoCategoryModel> cargoCategories;
+  final List<HandlingInstructionModel> handlingInstructions;
+  final List<LookupBandModel> declaredValueBands;
+  final List<LookupBandModel> weightBands;
+  final Set<int> selectedCargoCategoryIds;
+  final Set<int> selectedHandlingInstructionIds;
+  final int? selectedDeclaredValueBandId;
+  final int? selectedWeightBandId;
+  final int packageCount;
+  final List<String> shipmentImagePaths;
+  final String maxDimensionsLabel;
+  final ValueChanged<int>? onCargoCategoryToggled;
+  final ValueChanged<int>? onHandlingInstructionToggled;
+  final ValueChanged<int>? onPackageCountChanged;
+  final ValueChanged<int>? onDeclaredValueBandSelected;
+  final ValueChanged<int>? onWeightBandSelected;
+  final ValueChanged<String>? onImageAdded;
+  final ValueChanged<int>? onImageRemoved;
+  final VoidCallback? onChooseLargerVehicle;
   final bool showChooseLargerVehicle;
 
   @override
@@ -38,60 +69,17 @@ class DeliveryItemDetailsForm extends StatefulWidget {
 }
 
 class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
-  static const _itemTypes = [
-    'الأطعمة و المشروبات',
-    'الألبسة و الأكسسوارات',
-    'الإلكترونيات و الأدوات',
-    'الأدوات المكتبية',
-    'المفروشات',
-    'المواد الخام',
-    'أخرى',
-  ];
-
-  static const _itemValues = [
-    'أقل من 1000 ل.س',
-    '1000 ل.س - 5000 ل.س',
-    '5000 ل.س - 10000 ل.س',
-    '10000 ل.س - 50000 ل.س',
-    'أكثر من 50000 ل.س',
-  ];
-
-  static const _weights = [
-    'أقل من 10 كغ',
-    '10 كغ - 40 كغ',
-    '40 كغ - 250 كغ',
-    '250 كغ - 800 كغ',
-    '800 كغ - 2000 كغ',
-  ];
-
-  static const _handlingInstructions = [
-    'عنصر هش',
-    'حساس لدرجة الحرارة',
-    'عربة',
-    'رباط ذو سقاطة (رباط تثبيت)',
-    'دفعة طويلة',
-    'خليج التحميل',
-    'أخرى',
-  ];
-
   final _imagePickerService = ProfileImagePickerService();
-  final _selectedItemTypes = <String>{};
-  final _selectedHandling = <String>{};
-  final _photoPaths = <String>[];
 
-  var _packageCount = 1;
-  String? _selectedValue = 'أقل من 1000 ل.س';
-  String? _selectedWeight;
-  late var _typesExpanded = widget.typesExpanded;
-  late var _valueExpanded = widget.valueExpanded;
-  late var _dimensionsExpanded = widget.dimensionsExpanded;
-  late var _weightExpanded = widget.weightExpanded;
-  late var _handlingExpanded = widget.handlingExpanded;
+  var _typesExpanded = true;
+  var _valueExpanded = true;
+  var _dimensionsExpanded = true;
+  var _weightExpanded = true;
+  var _handlingExpanded = true;
   var _isPickingImage = false;
 
   Future<void> _pickPhoto() async {
     if (_isPickingImage) return;
-
     setState(() => _isPickingImage = true);
     final result = await _imagePickerService.pickFromGallery();
     if (!mounted) return;
@@ -99,7 +87,7 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
 
     switch (result.status) {
       case ProfileImagePickStatus.success:
-        setState(() => _photoPaths.insert(0, result.path!));
+        widget.onImageAdded?.call(result.path!);
       case ProfileImagePickStatus.cancelled:
         return;
       case ProfileImagePickStatus.permissionDenied:
@@ -118,30 +106,6 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
     }
   }
 
-  void _removePhoto(int index) {
-    setState(() => _photoPaths.removeAt(index));
-  }
-
-  void _toggleItemType(String value) {
-    setState(() {
-      if (_selectedItemTypes.contains(value)) {
-        _selectedItemTypes.remove(value);
-      } else {
-        _selectedItemTypes.add(value);
-      }
-    });
-  }
-
-  void _toggleHandling(String value) {
-    setState(() {
-      if (_selectedHandling.contains(value)) {
-        _selectedHandling.remove(value);
-      } else {
-        _selectedHandling.add(value);
-      }
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -151,16 +115,15 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
           title: 'أنواع الأغراض',
           iconAsset: AppAssets.deliveryItemBoxIcon,
           isExpanded: _typesExpanded,
-          onExpandedChanged: (value) {
-            setState(() => _typesExpanded = value);
-          },
+          onExpandedChanged: (v) => setState(() => _typesExpanded = v),
           child: Column(
             children: [
-              for (final type in _itemTypes)
+              for (final cat in widget.cargoCategories)
                 _CheckboxOptionRow(
-                  label: type,
-                  value: _selectedItemTypes.contains(type),
-                  onChanged: (_) => _toggleItemType(type),
+                  label: cat.name,
+                  value: widget.selectedCargoCategoryIds.contains(cat.id),
+                  onChanged: (_) =>
+                      widget.onCargoCategoryToggled?.call(cat.id),
                 ),
             ],
           ),
@@ -171,9 +134,9 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
           iconAsset: AppAssets.deliveryItemPackagesBoxIcon,
           isExpandable: false,
           trailing: AppCounter(
-            value: _packageCount,
+            value: widget.packageCount,
             min: 1,
-            onChanged: (value) => setState(() => _packageCount = value),
+            onChanged: (v) => widget.onPackageCountChanged?.call(v),
           ),
         ),
         const SizedBox(height: 10),
@@ -181,19 +144,16 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
           title: 'قيمة الأغراض',
           iconAsset: AppAssets.deliveryItemDollarIcon,
           isExpanded: _valueExpanded,
-          onExpandedChanged: (value) {
-            setState(() => _valueExpanded = value);
-          },
+          onExpandedChanged: (v) => setState(() => _valueExpanded = v),
           child: Column(
             children: [
-              for (final itemValue in _itemValues)
+              for (final band in widget.declaredValueBands)
                 _RadioOptionRow(
-                  label: itemValue,
-                  value: itemValue,
-                  groupValue: _selectedValue,
-                  onChanged: (value) {
-                    setState(() => _selectedValue = value);
-                  },
+                  label: band.name,
+                  value: band.id,
+                  groupValue: widget.selectedDeclaredValueBandId,
+                  onChanged: (id) =>
+                      widget.onDeclaredValueBandSelected?.call(id),
                 ),
             ],
           ),
@@ -203,9 +163,7 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
           title: 'القياس الكلي',
           iconAsset: AppAssets.deliveryItemMaximizeIcon,
           isExpanded: _dimensionsExpanded,
-          onExpandedChanged: (value) {
-            setState(() => _dimensionsExpanded = value);
-          },
+          onExpandedChanged: (v) => setState(() => _dimensionsExpanded = v),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -218,42 +176,43 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  SvgPicture.asset(
-                    AppAssets.deliveryItemPackagesIcon,
-                    width: 12,
-                    height: 12,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'الحد الأقصى للمركبة المختارة:',
-                      textAlign: TextAlign.right,
-                      style: AppTextStyles.arabicRegular12.copyWith(
-                        color: AppColors.accent500,
+              if (widget.maxDimensionsLabel.isNotEmpty)
+                Row(
+                  children: [
+                    SvgPicture.asset(
+                      AppAssets.deliveryItemPackagesIcon,
+                      width: 12,
+                      height: 12,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'الحد الأقصى للمركبة المختارة:',
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.arabicRegular12.copyWith(
+                          color: AppColors.accent500,
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.accent50,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '0.5*0.5*0.5 متر',
-                      style: AppTextStyles.arabicBold12.copyWith(
-                        color: AppColors.accent500,
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.accent50,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        widget.maxDimensionsLabel,
+                        style: AppTextStyles.arabicBold12.copyWith(
+                          color: AppColors.accent500,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
               if (widget.showChooseLargerVehicle) ...[
                 const SizedBox(height: 16),
                 AppButton(
@@ -263,7 +222,7 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
                   isExpanded: true,
                   textStyle: AppTextStyles.arabicBold16,
                   borderRadius: 8,
-                  onPressed: () {},
+                  onPressed: widget.onChooseLargerVehicle,
                 ),
               ],
             ],
@@ -274,52 +233,50 @@ class _DeliveryItemDetailsFormState extends State<DeliveryItemDetailsForm> {
           title: 'الوزن الكلي',
           iconAsset: AppAssets.deliveryItemWeightIcon,
           isExpanded: _weightExpanded,
-          onExpandedChanged: (value) {
-            setState(() => _weightExpanded = value);
-          },
+          onExpandedChanged: (v) => setState(() => _weightExpanded = v),
           child: Column(
             children: [
-              for (final weight in _weights)
+              for (final band in widget.weightBands)
                 _RadioOptionRow(
-                  label: weight,
-                  value: weight,
-                  groupValue: _selectedWeight,
-                  onChanged: (value) {
-                    setState(() => _selectedWeight = value);
-                  },
+                  label: band.name,
+                  value: band.id,
+                  groupValue: widget.selectedWeightBandId,
+                  onChanged: (id) => widget.onWeightBandSelected?.call(id),
                 ),
             ],
           ),
         ),
-        const SizedBox(height: 10),
-        DeliveryItemSectionCard(
-          title: 'تعليمات التعامل',
-          iconAsset: AppAssets.deliveryItemDangerIcon,
-          isExpanded: _handlingExpanded,
-          onExpandedChanged: (value) {
-            setState(() => _handlingExpanded = value);
-          },
-          child: Column(
-            children: [
-              for (final instruction in _handlingInstructions)
-                _CheckboxOptionRow(
-                  label: instruction,
-                  value: _selectedHandling.contains(instruction),
-                  onChanged: (_) => _toggleHandling(instruction),
-                ),
-            ],
+        if (widget.handlingInstructions.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          DeliveryItemSectionCard(
+            title: 'تعليمات التعامل',
+            iconAsset: AppAssets.deliveryItemDangerIcon,
+            isExpanded: _handlingExpanded,
+            onExpandedChanged: (v) => setState(() => _handlingExpanded = v),
+            child: Column(
+              children: [
+                for (final inst in widget.handlingInstructions)
+                  _CheckboxOptionRow(
+                    label: inst.name,
+                    value: widget.selectedHandlingInstructionIds
+                        .contains(inst.id),
+                    onChanged: (_) =>
+                        widget.onHandlingInstructionToggled?.call(inst.id),
+                  ),
+              ],
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: 10),
         DeliveryItemSectionCard(
           title: 'حمّل صورة',
           iconAsset: AppAssets.deliveryItemGalleryIcon,
           isExpandable: false,
           child: _PhotoUploadRow(
-            photoPaths: _photoPaths,
+            photoPaths: widget.shipmentImagePaths,
             isPicking: _isPickingImage,
             onPick: _pickPhoto,
-            onRemove: _removePhoto,
+            onRemove: (i) => widget.onImageRemoved?.call(i),
           ),
         ),
       ],
@@ -374,9 +331,9 @@ class _RadioOptionRow extends StatelessWidget {
   });
 
   final String label;
-  final String value;
-  final String? groupValue;
-  final ValueChanged<String> onChanged;
+  final int value;
+  final int? groupValue;
+  final ValueChanged<int> onChanged;
 
   bool get _isSelected => value == groupValue;
 
@@ -402,9 +359,9 @@ class _RadioOptionRow extends StatelessWidget {
                       ),
             ),
           ),
-          AppRadioButton<String>(
+          AppRadioButton<int>(
             value: value,
-            groupValue: groupValue ?? '',
+            groupValue: groupValue ?? -1,
             onChanged: onChanged,
             hitExtent: 30,
           ),

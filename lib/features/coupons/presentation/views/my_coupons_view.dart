@@ -182,7 +182,16 @@ class _MyCouponsViewState extends State<MyCouponsView> {
                                                   final code = _promoController
                                                       .text
                                                       .trim();
-                                                  if (code.isEmpty) return;
+                                                  if (code.isEmpty) {
+                                                    AppSnackbar.show(
+                                                      context,
+                                                      text:
+                                                          'أدخل رمز الكوبون أولاً.',
+                                                      type: AppSnackbarType
+                                                          .warning,
+                                                    );
+                                                    return;
+                                                  }
                                                   _onApplyPressed(code);
                                                 },
                                         ),

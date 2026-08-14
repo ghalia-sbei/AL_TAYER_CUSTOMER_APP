@@ -51,6 +51,27 @@ import 'package:al_tayer_customer_app/features/coupons/data/datasources/coupons_
 import 'package:al_tayer_customer_app/features/coupons/data/repositories/coupons_repository.dart';
 import 'package:al_tayer_customer_app/features/coupons/data/repositories/coupons_repository_impl.dart';
 import 'package:al_tayer_customer_app/features/coupons/presentation/view_models/my_coupons/my_coupons_cubit.dart';
+import 'package:al_tayer_customer_app/features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/notifications/data/repositories/notifications_repository.dart';
+import 'package:al_tayer_customer_app/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notification_settings/notification_settings_cubit.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notifications/notifications_cubit.dart';
+import 'package:al_tayer_customer_app/features/settings/data/datasources/settings_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/settings/data/repositories/settings_repository.dart';
+import 'package:al_tayer_customer_app/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/faqs/faqs_cubit.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/support_center/support_center_cubit.dart';
+import 'package:al_tayer_customer_app/features/settings/presentation/view_models/terms_of_use/terms_of_use_cubit.dart';
+import 'package:al_tayer_customer_app/core/services/push_notification_service.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/datasources/place_order_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/repositories/place_order_repository.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/repositories/place_order_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
+import 'package:al_tayer_customer_app/features/orders/data/datasources/orders_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/orders/data/repositories/orders_repository.dart';
+import 'package:al_tayer_customer_app/features/orders/data/repositories/orders_repository_impl.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/view_models/my_orders/my_orders_cubit.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/view_models/order_detail/order_detail_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 
@@ -119,6 +140,18 @@ Future<void> setupServiceLocator() async {
     )
     ..registerLazySingleton<CouponsRepository>(
       () => CouponsRepositoryImpl(getIt<CouponsRemoteDataSource>()),
+    )
+    ..registerLazySingleton<NotificationsRemoteDataSource>(
+      () => NotificationsRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<NotificationsRepository>(
+      () => NotificationsRepositoryImpl(getIt<NotificationsRemoteDataSource>()),
+    )
+    ..registerLazySingleton<SettingsRemoteDataSource>(
+      () => SettingsRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<SettingsRepository>(
+      () => SettingsRepositoryImpl(getIt<SettingsRemoteDataSource>()),
     )
     ..registerLazySingleton<ProfileRepository>(
       () => ProfileRepositoryImpl(
@@ -231,9 +264,46 @@ Future<void> setupServiceLocator() async {
         driverId: driverId,
       ),
     )
-    ..registerFactory(() => ReferralCubit(getIt<ReferralRepository>()))
+    ..registerLazySingleton(() => ReferralCubit(getIt<ReferralRepository>()))
     ..registerFactory(() => MyWalletCubit(getIt<WalletRepository>()))
-    ..registerFactory(() => MyCouponsCubit(getIt<CouponsRepository>()));
+    ..registerFactory(() => MyCouponsCubit(getIt<CouponsRepository>()))
+    ..registerFactory(() => NotificationsCubit(getIt<NotificationsRepository>()))
+    ..registerFactory(
+      () => NotificationSettingsCubit(
+        getIt<NotificationsRepository>(),
+        PushNotificationService.instance,
+        getIt<DeviceInfoService>(),
+        getIt<FlutterSecureStorage>(),
+      ),
+    )
+    ..registerFactory(() => FaqsCubit(getIt<SettingsRepository>()))
+    ..registerFactory(() => TermsOfUseCubit(getIt<SettingsRepository>()))
+    ..registerFactory(() => SupportCenterCubit(getIt<SettingsRepository>()))
+    ..registerLazySingleton<PlaceOrderRemoteDataSource>(
+      () => PlaceOrderRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<PlaceOrderRepository>(
+      () => PlaceOrderRepositoryImpl(getIt<PlaceOrderRemoteDataSource>()),
+    )
+    ..registerLazySingleton<OrdersRemoteDataSource>(
+      () => OrdersRemoteDataSourceImpl(getIt<DioClient>()),
+    )
+    ..registerLazySingleton<OrdersRepository>(
+      () => OrdersRepositoryImpl(getIt<OrdersRemoteDataSource>()),
+    )
+    ..registerLazySingleton(
+      () => PlaceOrderCubit(
+        getIt<PlaceOrderRepository>(),
+        getIt<WalletRepository>(),
+      ),
+    )
+    ..registerFactory(() => MyOrdersCubit(getIt<OrdersRepository>()))
+    ..registerFactoryParam<OrderDetailCubit, int, void>(
+      (orderId, _) => OrderDetailCubit(
+        getIt<OrdersRepository>(),
+        orderId: orderId,
+      ),
+    );
 
   await getIt<AuthSessionService>().initialize();
 }

@@ -56,4 +56,39 @@ class ApiEndpoints {
 
   static const String customerCouponsMy = '/v1/customer/coupons/my';
   static const String customerCouponsRedeem = '/v1/customer/coupons/redeem';
+
+  static const String customerTerms = '/v1/customer/terms';
+  static const String lookupsUserFaqs = '/v1/lookups/user/faqs';
+  static const String lookupsUserTerms = '/v1/lookups/user/terms';
+  static const String lookupsContactInformation =
+      '/v1/lookups/contact-information';
+  static const String supportTicketsCreate = '/v1/support/tickets/create';
+  static const String lookupsNotifications = '/v1/lookups/notifications';
+  static const String lookupsNotificationsUnreadCount =
+      '/v1/lookups/notifications/unread-count';
+  static const String authFcmToken = '/v1/auth/fcm-token';
+  static const String authFcmTokenDisabled = '/v1/auth/fcm-token/disabled';
+
+  // Place Order flow
+  static const String lookupsVehicleTypes = '/v1/lookups/vehicle-types';
+  static String lookupsVehicleTypeServices(int vehicleTypeId) =>
+      '/v1/lookups/vehicle-types/$vehicleTypeId/services';
+  static const String lookupsCargoCategories = '/v1/lookups/cargo-categories';
+  static const String lookupsHandlingInstructions =
+      '/v1/lookups/handling-instructions';
+  static const String lookupsDeclaredValueBands =
+      '/v1/lookups/declared-value-bands';
+  static const String lookupsWeightBands = '/v1/lookups/weight-bands';
+  static const String customerPricingEstimate =
+      '/v1/customer/pricing/estimate';
+  static const String customerCouponsValidate =
+      '/v1/customer/coupons/validate';
+
+  // Orders
+  static const String customerOrders = '/v1/customer/orders';
+  static String customerOrder(int id) => '/v1/customer/orders/$id';
+  static String customerOrderCancel(int id) =>
+      '/v1/customer/orders/$id/cancel';
+  static String customerOrderShipmentImage(int orderId, int imageId) =>
+      '/v1/customer/orders/$orderId/shipment-images/$imageId';
 }

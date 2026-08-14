@@ -5,6 +5,7 @@ class SavedAddressModel {
     required this.latitude,
     required this.longitude,
     this.governorateId,
+    this.governorate,
     this.label,
     this.isDefault = false,
     this.createdAt,
@@ -12,6 +13,7 @@ class SavedAddressModel {
 
   final int id;
   final int? governorateId;
+  final String? governorate;
   final String? label;
   final String formattedAddress;
   final double latitude;
@@ -29,6 +31,11 @@ class SavedAddressModel {
     return SavedAddressModel(
       id: _asInt(json['id']) ?? 0,
       governorateId: _asInt(json['governorate_id'] ?? json['governorateId']),
+      governorate: json['governorate'] is String
+          ? json['governorate'] as String
+          : (json['governorate'] is Map
+              ? (json['governorate'] as Map)['name'] as String?
+              : null),
       label: json['label'] as String?,
       formattedAddress:
           (json['formatted_address'] ?? json['formattedAddress'] ?? '')

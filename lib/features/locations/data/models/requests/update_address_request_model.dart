@@ -5,6 +5,7 @@ class UpdateAddressRequestModel {
     this.latitude,
     this.longitude,
     this.governorateId,
+    this.isDefault,
   });
 
   final String? label;
@@ -12,6 +13,7 @@ class UpdateAddressRequestModel {
   final double? latitude;
   final double? longitude;
   final int? governorateId;
+  final bool? isDefault;
 
   Map<String, dynamic> toJson() {
     return {
@@ -20,6 +22,7 @@ class UpdateAddressRequestModel {
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
       if (governorateId != null) 'governorate_id': governorateId,
+      if (isDefault != null) 'is_default': isDefault,
     };
   }
 }

@@ -15,6 +15,8 @@ class PaymentOptionTile extends StatelessWidget {
     this.iconSize = 32,
     this.circularIcon = false,
     this.state = PaymentOptionTileState.defaultState,
+    this.enabled = true,
+    this.badgeLabel,
     this.onTap,
   });
 
@@ -24,17 +26,23 @@ class PaymentOptionTile extends StatelessWidget {
   final double iconSize;
   final bool circularIcon;
   final PaymentOptionTileState state;
+  final bool enabled;
+  final String? badgeLabel;
   final VoidCallback? onTap;
 
   bool get _isSelected => state == PaymentOptionTileState.selected;
+  bool get _hasBadge => badgeLabel != null && badgeLabel!.trim().isNotEmpty;
 
   @override
   Widget build(BuildContext context) {
-    final icon = SvgPicture.asset(
-      iconAsset,
-      width: iconSize,
-      height: iconSize,
-      fit: BoxFit.cover,
+    final icon = Opacity(
+      opacity: enabled ? 1 : 0.45,
+      child: SvgPicture.asset(
+        iconAsset,
+        width: iconSize,
+        height: iconSize,
+        fit: BoxFit.cover,
+      ),
     );
 
     return Directionality(
@@ -43,7 +51,7 @@ class PaymentOptionTile extends StatelessWidget {
         color: AppColors.white,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
-          onTap: onTap,
+          onTap: enabled ? onTap : null,
           borderRadius: BorderRadius.circular(12),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -71,12 +79,39 @@ class PaymentOptionTile extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        title,
-                        textAlign: TextAlign.right,
-                        style: AppTextStyles.arabicBold16.copyWith(
-                          color: AppColors.gray950,
-                        ),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              title,
+                              textAlign: TextAlign.right,
+                              style: AppTextStyles.arabicBold16.copyWith(
+                                color: enabled
+                                    ? AppColors.gray950
+                                    : AppColors.gray400,
+                              ),
+                            ),
+                          ),
+                          if (_hasBadge) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.warning50,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                badgeLabel!,
+                                style: AppTextStyles.arabicBold10.copyWith(
+                                  color: AppColors.warning500,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -92,7 +127,9 @@ class PaymentOptionTile extends StatelessWidget {
                 AppRadioButton<bool>(
                   value: true,
                   groupValue: _isSelected,
-                  onChanged: onTap == null ? null : (_) => onTap!(),
+                  onChanged: !enabled || onTap == null
+                      ? null
+                      : (_) => onTap!(),
                 ),
               ],
             ),

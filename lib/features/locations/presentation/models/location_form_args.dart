@@ -1,6 +1,7 @@
 class LocationFormArgs {
   const LocationFormArgs({
     this.isEdit = false,
+    this.isOrderStop = false,
     this.id,
     this.name,
     this.formattedAddress,
@@ -12,9 +13,12 @@ class LocationFormArgs {
     this.governorateId,
     this.isDefault = false,
     this.saveAddress = false,
+    this.initialSearchQuery,
   });
 
   final bool isEdit;
+  /// Home points-card flow: show contact/phone/floor/save fields.
+  final bool isOrderStop;
   final int? id;
   final String? name;
   final String? formattedAddress;
@@ -26,4 +30,5 @@ class LocationFormArgs {
   final int? governorateId;
   final bool isDefault;
   final bool saveAddress;
+  final String? initialSearchQuery;
 }

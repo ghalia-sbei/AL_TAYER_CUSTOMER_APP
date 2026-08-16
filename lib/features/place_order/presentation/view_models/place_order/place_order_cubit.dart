@@ -28,8 +28,7 @@ class PlaceOrderState {
     this.stops = const [],
     this.isPriority = false,
     this.scheduledAt,
-    this.normalEstimate,
-    this.priorityEstimate,
+    this.estimate,
     this.isEstimating = false,
     this.coupon,
     this.couponCode,
@@ -67,8 +66,7 @@ class PlaceOrderState {
   final List<OrderStopModel> stops;
   final bool isPriority;
   final DateTime? scheduledAt;
-  final PricingEstimateModel? normalEstimate;
-  final PricingEstimateModel? priorityEstimate;
+  final PricingEstimateModel? estimate;
   final bool isEstimating;
   final CouponValidationModel? coupon;
   final String? couponCode;
@@ -101,8 +99,12 @@ class PlaceOrderState {
     return vehicleTypes[selectedVehicleIndex!];
   }
 
-  PricingEstimateModel? get activeEstimate =>
-      isPriority ? priorityEstimate : normalEstimate;
+  PricingEstimateOptionModel? get normalEstimate => estimate?.regular;
+
+  PricingEstimateOptionModel? get priorityEstimate => estimate?.priority;
+
+  PricingEstimateOptionModel? get activeEstimate =>
+      estimate?.option(isPriority: isPriority);
 
   double get orderTotal {
     final subtotal = activeEstimate?.subtotal ?? 0;
@@ -111,13 +113,14 @@ class PlaceOrderState {
   }
 
   String get orderTotalLabel {
-    final currency = activeEstimate?.currency ?? 'SYP';
+    final currency = estimate?.currency ?? 'SYP';
     final label = currency == 'SYP' ? 'ل.س' : currency;
     return '${_format(orderTotal)} $label';
   }
 
   bool get canEstimate =>
       selectedVehicle != null &&
+      governorateId > 0 &&
       stops.length >= 2 &&
       stops.any((s) => s.isPickup) &&
       stops.any((s) => s.isDropoff);
@@ -138,8 +141,7 @@ class PlaceOrderState {
     List<OrderStopModel>? stops,
     bool? isPriority,
     DateTime? scheduledAt,
-    PricingEstimateModel? normalEstimate,
-    PricingEstimateModel? priorityEstimate,
+    PricingEstimateModel? estimate,
     bool? isEstimating,
     CouponValidationModel? coupon,
     String? couponCode,
@@ -193,12 +195,7 @@ class PlaceOrderState {
       stops: stops ?? this.stops,
       isPriority: isPriority ?? this.isPriority,
       scheduledAt: clearScheduledAt ? null : (scheduledAt ?? this.scheduledAt),
-      normalEstimate: clearEstimates
-          ? normalEstimate
-          : (normalEstimate ?? this.normalEstimate),
-      priorityEstimate: clearEstimates
-          ? priorityEstimate
-          : (priorityEstimate ?? this.priorityEstimate),
+      estimate: clearEstimates ? estimate : (estimate ?? this.estimate),
       isEstimating: isEstimating ?? this.isEstimating,
       coupon: clearCoupon ? null : (coupon ?? this.coupon),
       couponCode: clearCoupon ? null : (couponCode ?? this.couponCode),
@@ -291,13 +288,18 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
 
   // ── Stops ──
 
-  void setStops(List<OrderStopModel> stops) {
-    emit(state.copyWith(stops: stops, governorateId: 1));
+  void setStops(List<OrderStopModel> stops, {int? governorateId}) {
+    emit(
+      state.copyWith(
+        stops: stops,
+        governorateId: governorateId ?? state.governorateId,
+      ),
+    );
     _fireEstimateIfReady();
   }
 
-  void setGovernorateId(int _) {
-    emit(state.copyWith(governorateId: 1));
+  void setGovernorateId(int governorateId) {
+    emit(state.copyWith(governorateId: governorateId));
     _fireEstimateIfReady();
   }
 
@@ -322,8 +324,13 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
 
   // ── Step 2: Priority & Scheduling ──
 
+  /// Local UI switch only — both prices are already in [state.estimate].
   void setIsPriority(bool value) {
     emit(state.copyWith(isPriority: value));
+    final code = state.couponCode?.trim();
+    if (code != null && code.isNotEmpty) {
+      unawaited(validateCoupon(code));
+    }
   }
 
   void setScheduledAt(DateTime? date) {
@@ -353,20 +360,25 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
   }
 
   // ── Cargo & bands (Step 3) ──
-  // Handling instructions intentionally skipped until backend response is fixed.
 
   Future<void> loadLookups() async {
     final cargoFuture = _placeOrderRepo.getCargoCategories();
+    final handlingFuture = _placeOrderRepo.getHandlingInstructions();
     final valueBandsFuture = _placeOrderRepo.getDeclaredValueBands();
     final weightBandsFuture = _placeOrderRepo.getWeightBands();
 
     final cargoResult = await cargoFuture;
+    final handlingResult = await handlingFuture;
     final valueBandsResult = await valueBandsFuture;
     final weightBandsResult = await weightBandsFuture;
 
     cargoResult.fold(
       (_) {},
       (data) => emit(state.copyWith(cargoCategories: data)),
+    );
+    handlingResult.fold(
+      (_) {},
+      (data) => emit(state.copyWith(handlingInstructions: data)),
     );
     valueBandsResult.fold(
       (_) {},
@@ -503,74 +515,45 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
     });
   }
 
-  Future<(PricingEstimateModel?, String?)> _requestEstimate(
-    Map<String, dynamic> body, {
-    required bool isPriority,
-  }) async {
-    final result = await _placeOrderRepo.getEstimate({
-      ...body,
-      'is_priority': isPriority,
-    });
-    return result.fold(
-      (failure) => (null, failure.message),
-      (data) => (data, null),
-    );
-  }
-
   Future<void> fetchEstimate() async {
     if (!state.canEstimate) return;
     final seq = ++_estimateSeq;
-    final previousNormal = state.normalEstimate;
-    final previousPriority = state.priorityEstimate;
+    final previousEstimate = state.estimate;
     emit(state.copyWith(isEstimating: true, clearError: true));
 
     final stopsJson = [
-      for (var i = 0; i < state.stops.length; i++)
-        state.stops[i].toEstimateJson(sequenceNumber: i + 1),
+      for (final stop in state.stops) stop.toEstimateJson(),
     ];
     final servicesJson = state.selectedServiceQuantities.entries
         .map((e) => {'service_id': e.key, 'quantity': e.value})
         .toList();
-    final intermediateCount =
-        state.stops.where((s) => s.isIntermediate).length;
-    final distanceKm = OrderStopModel.distanceKmBetween(state.stops);
 
-    final baseBody = <String, dynamic>{
+    final body = <String, dynamic>{
       'vehicle_type_id': state.selectedVehicle!.id,
-      'governorate_id': 1,
-      'distance_km': distanceKm,
-      'intermediate_stops_count': intermediateCount,
+      'governorate_id': state.governorateId,
       'stops': stopsJson,
       if (servicesJson.isNotEmpty) 'services': servicesJson,
       if (state.scheduledAt != null)
         'scheduled_at': _formatScheduledAt(state.scheduledAt!),
     };
 
-    // Sequential: php artisan serve + Google Routes cannot handle two
-    // estimate curls at once. The first call (normal) was timing out and
-    // only the second (priority) came back.
-    var normalResult = await _requestEstimate(baseBody, isPriority: false);
-    if (seq != _estimateSeq) return;
-    var priorityResult = await _requestEstimate(baseBody, isPriority: true);
+    final result = await _placeOrderRepo.getEstimate(body);
     if (seq != _estimateSeq) return;
 
-    if (normalResult.$1 == null) {
-      normalResult = await _requestEstimate(baseBody, isPriority: false);
-      if (seq != _estimateSeq) return;
-    }
-    if (priorityResult.$1 == null) {
-      priorityResult = await _requestEstimate(baseBody, isPriority: true);
-      if (seq != _estimateSeq) return;
-    }
-
-    final errorMessage = normalResult.$2 ?? priorityResult.$2;
-    emit(
-      state.copyWith(
-        isEstimating: false,
-        normalEstimate: normalResult.$1 ?? previousNormal,
-        priorityEstimate: priorityResult.$1 ?? previousPriority,
-        errorMessage: errorMessage,
-        clearError: errorMessage == null,
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isEstimating: false,
+          estimate: previousEstimate,
+          errorMessage: failure.message,
+        ),
+      ),
+      (data) => emit(
+        state.copyWith(
+          isEstimating: false,
+          estimate: data,
+          clearError: true,
+        ),
       ),
     );
   }
@@ -584,6 +567,29 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
   // ── Step 6: Place order ──
 
   Future<void> placeOrder() async {
+    if (state.scheduledAt != null) {
+      final now = DateTime.now();
+      final minAllowed = now.add(const Duration(minutes: 30));
+      final maxAllowed = now.add(const Duration(days: 30));
+      if (state.scheduledAt!.isBefore(minAllowed)) {
+        emit(
+          state.copyWith(
+            errorMessage:
+                'يجب جدولة الطلب قبل 30 دقيقة على الأقل من الوقت الحالي',
+          ),
+        );
+        return;
+      }
+      if (state.scheduledAt!.isAfter(maxAllowed)) {
+        emit(
+          state.copyWith(
+            errorMessage: 'لا يمكن جدولة الطلب لأكثر من 30 يوماً مقدماً',
+          ),
+        );
+        return;
+      }
+    }
+
     emit(state.copyWith(
       isSubmitting: true,
       clearError: true,
@@ -594,7 +600,7 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
 
     formData.fields.addAll([
       MapEntry('vehicle_type_id', state.selectedVehicle!.id.toString()),
-      MapEntry('governorate_id', '1'),
+      MapEntry('governorate_id', state.governorateId.toString()),
       MapEntry(
         'delivery_type',
         state.isPriority ? 'priority' : 'regular',
@@ -641,29 +647,45 @@ class PlaceOrderCubit extends Cubit<PlaceOrderState> {
             stop.savedAddressId.toString(),
           ),
         );
-      } else {
-        formData.fields.add(
-          MapEntry('stops[$i][latitude]', stop.latitude.toString()),
-        );
-        formData.fields.add(
-          MapEntry('stops[$i][longitude]', stop.longitude.toString()),
-        );
-        if (stop.formattedAddress != null) {
+        final formatted = stop.formattedAddress?.trim();
+        if (formatted != null && formatted.isNotEmpty) {
           formData.fields.add(
-            MapEntry('stops[$i][formatted_address]', stop.formattedAddress!),
+            MapEntry('stops[$i][formatted_address]', formatted),
           );
         }
-      }
-      if (stop.contactName != null) {
+      } else {
         formData.fields.add(
-          MapEntry('stops[$i][contact_name]', stop.contactName!),
+          MapEntry('stops[$i][latitude]', (stop.latitude ?? 0).toString()),
+        );
+        formData.fields.add(
+          MapEntry('stops[$i][longitude]', (stop.longitude ?? 0).toString()),
+        );
+        formData.fields.add(
+          MapEntry(
+            'stops[$i][formatted_address]',
+            (stop.formattedAddress ?? '').trim(),
+          ),
         );
       }
-      if (stop.contactPhone != null) {
-        formData.fields.add(
-          MapEntry('stops[$i][contact_phone]', stop.contactPhone!),
-        );
-      }
+
+      final contactName = stop.contactName?.trim();
+      final contactPhone = stop.contactPhone?.trim();
+      formData.fields.add(
+        MapEntry(
+          'stops[$i][contact_name]',
+          (contactName != null && contactName.isNotEmpty)
+              ? contactName
+              : 'عميل',
+        ),
+      );
+      formData.fields.add(
+        MapEntry(
+          'stops[$i][contact_phone]',
+          (contactPhone != null && contactPhone.isNotEmpty)
+              ? contactPhone
+              : state.contactPhone,
+        ),
+      );
       if (stop.additionalDetails != null &&
           stop.additionalDetails!.isNotEmpty) {
         formData.fields.add(

@@ -4,11 +4,13 @@ class OrderFinancialModel {
     required this.discountTotal,
     required this.finalPrice,
     required this.currency,
+    this.taxTotal = 0,
     this.items = const [],
   });
 
   final double subtotal;
   final double discountTotal;
+  final double taxTotal;
   final double finalPrice;
   final String currency;
   final List<Map<String, dynamic>> items;
@@ -18,18 +20,25 @@ class OrderFinancialModel {
   String get subtotalLabel => '${_format(subtotal)} $currencyLabel';
   String get discountLabel =>
       discountTotal > 0 ? '-${_format(discountTotal)} $currencyLabel' : '';
+  String get taxLabel =>
+      taxTotal > 0 ? '${_format(taxTotal)} $currencyLabel' : '';
 
   factory OrderFinancialModel.fromJson(Map<String, dynamic> json) {
     final rawItems = json['items'];
     final items = <Map<String, dynamic>>[];
     if (rawItems is List) {
       for (final item in rawItems) {
-        if (item is Map<String, dynamic>) items.add(item);
+        if (item is Map<String, dynamic>) {
+          items.add(item);
+        } else if (item is Map) {
+          items.add(Map<String, dynamic>.from(item));
+        }
       }
     }
     return OrderFinancialModel(
       subtotal: _asDouble(json['subtotal']) ?? 0,
       discountTotal: _asDouble(json['discount_total']) ?? 0,
+      taxTotal: _asDouble(json['tax_total']) ?? 0,
       finalPrice: _asDouble(json['final_price']) ?? 0,
       currency: (json['currency'] as String?) ?? 'SYP',
       items: items,
@@ -169,6 +178,9 @@ class OrderModel {
     this.createdAt,
     this.cancelReason,
     this.cancelDescription,
+    this.driverId,
+    this.driverName,
+    this.driverAvatarUrl,
   });
 
   final int id;
@@ -192,6 +204,9 @@ class OrderModel {
   final String? createdAt;
   final String? cancelReason;
   final String? cancelDescription;
+  final int? driverId;
+  final String? driverName;
+  final String? driverAvatarUrl;
 
   bool get isPriority => deliveryType == 'priority';
   bool get isScheduled => scheduledAt != null && scheduledAt!.isNotEmpty;
@@ -223,6 +238,20 @@ class OrderModel {
       }
     }
 
+    final driverRaw = json['driver'];
+    Map<String, dynamic>? driverMap;
+    if (driverRaw is Map<String, dynamic>) {
+      driverMap = driverRaw;
+    } else if (driverRaw is Map) {
+      driverMap = Map<String, dynamic>.from(driverRaw);
+    }
+
+    final driverFirst = (driverMap?['first_name'] as String?)?.trim() ?? '';
+    final driverLast = (driverMap?['last_name'] as String?)?.trim() ?? '';
+    final driverFullName = [driverFirst, driverLast]
+        .where((p) => p.isNotEmpty)
+        .join(' ');
+
     return OrderModel(
       id: _asInt(json['id']) ?? 0,
       orderNumber: (json['order_number'] as String?) ?? '',
@@ -251,6 +280,11 @@ class OrderModel {
       createdAt: json['created_at'] as String?,
       cancelReason: json['cancel_reason'] as String?,
       cancelDescription: json['cancel_description'] as String?,
+      driverId: _asInt(driverMap?['id']) ?? _asInt(json['driver_id']),
+      driverName: driverFullName.isNotEmpty
+          ? driverFullName
+          : (driverMap?['name'] as String?),
+      driverAvatarUrl: driverMap?['avatar'] as String?,
     );
   }
 

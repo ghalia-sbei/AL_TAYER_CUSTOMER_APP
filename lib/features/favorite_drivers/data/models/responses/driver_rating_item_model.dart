@@ -45,7 +45,13 @@ class DriverRatingItemModel {
     if (tagsRaw is List) {
       for (final tag in tagsRaw) {
         if (tag is String && tag.trim().isNotEmpty) {
-          tags.add(tag);
+          tags.add(tag.trim());
+        } else if (tag is Map) {
+          final map = Map<String, dynamic>.from(tag);
+          final name = (map['name'] as String?)?.trim();
+          if (name != null && name.isNotEmpty) {
+            tags.add(name);
+          }
         }
       }
     }

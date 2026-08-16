@@ -1,6 +1,7 @@
 import 'package:al_tayer_customer_app/core/errors/failure.dart';
 import 'package:al_tayer_customer_app/core/network/api_error_parser.dart';
 import 'package:al_tayer_customer_app/features/orders/data/datasources/orders_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/orders/data/models/cancellation_reason_model.dart';
 import 'package:al_tayer_customer_app/features/orders/data/models/order_model.dart';
 import 'package:al_tayer_customer_app/features/orders/data/models/orders_page_model.dart';
 import 'package:al_tayer_customer_app/features/orders/data/repositories/orders_repository.dart';
@@ -18,32 +19,48 @@ class OrdersRepositoryImpl implements OrdersRepository {
     String? tab,
     int page = 1,
     int perPage = 20,
-  }) =>
-      _run(
-        () => _remoteDataSource.listOrders(
-          tab: tab,
-          page: page,
-          perPage: perPage,
-        ),
-      );
+  }) => _run(
+    () => _remoteDataSource.listOrders(tab: tab, page: page, perPage: perPage),
+  );
 
   @override
   Future<Either<Failure, OrderModel>> getOrder(int id) =>
       _run(() => _remoteDataSource.getOrder(id));
 
   @override
+  Future<Either<Failure, CancellationReasonsGroupedModel>>
+  getCancellationReasons() =>
+      _run(() => _remoteDataSource.getCancellationReasons());
+
+  @override
   Future<Either<Failure, String>> cancelOrder(
     int id, {
-    required String reason,
+    required int cancellationReasonId,
     String? description,
-  }) =>
-      _run(
-        () => _remoteDataSource.cancelOrder(
-          id,
-          reason: reason,
-          description: description,
-        ),
-      );
+  }) => _run(
+    () => _remoteDataSource.cancelOrder(
+      id,
+      cancellationReasonId: cancellationReasonId,
+      description: description,
+    ),
+  );
+
+  @override
+  Future<Either<Failure, String>> editOrder(
+    int id, {
+    List<Map<String, dynamic>>? stops,
+    List<Map<String, dynamic>>? services,
+  }) => _run(
+    () => _remoteDataSource.editOrder(
+      id,
+      stops: stops,
+      services: services,
+    ),
+  );
+
+  @override
+  Future<Either<Failure, String>> addTip(int id, {required num amount}) =>
+      _run(() => _remoteDataSource.addTip(id, amount: amount));
 
   Future<Either<Failure, T>> _run<T>(Future<T> Function() request) async {
     try {
@@ -58,7 +75,8 @@ class OrdersRepositoryImpl implements OrdersRepository {
   Failure _mapDioError(DioException error) {
     final responseData = error.response?.data;
     final apiMessage = ApiErrorParser.extractMessage(responseData);
-    final message = apiMessage ??
+    final message =
+        apiMessage ??
         (error.type == DioExceptionType.badResponse
             ? 'حدث خطأ غير متوقع'
             : error.message) ??

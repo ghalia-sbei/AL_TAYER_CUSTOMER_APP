@@ -4,30 +4,21 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_checkbox.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_text_field.dart';
 import 'package:al_tayer_customer_app/features/orders/presentation/widgets/order_driver_card.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/rate_driver_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/rate_driver/rate_driver_cubit.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/rate_driver/rate_driver_state.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 
-enum _RateDriverLikeOption {
-  punctuality,
-  niceTreatment,
-  goodCommunication,
-  shipmentCare,
-}
-
-extension _RateDriverLikeOptionX on _RateDriverLikeOption {
-  String get label => switch (this) {
-    _RateDriverLikeOption.punctuality => 'الالتزام بالوقت',
-    _RateDriverLikeOption.niceTreatment => 'التعامل اللطيف',
-    _RateDriverLikeOption.goodCommunication => 'التواصل الجيد',
-    _RateDriverLikeOption.shipmentCare => 'الحفاظ على الشحنة',
-  };
-}
-
 class RateDriverView extends StatefulWidget {
-  const RateDriverView({super.key});
+  const RateDriverView({super.key, required this.args});
+
+  final RateDriverArgs args;
 
   @override
   State<RateDriverView> createState() => _RateDriverViewState();
@@ -37,15 +28,12 @@ class _RateDriverViewState extends State<RateDriverView> {
   static const _maxStars = 5;
 
   late final TextEditingController _notesController;
-  int _rating = 4;
-  final Set<_RateDriverLikeOption> _selectedLikes = {
-    _RateDriverLikeOption.punctuality,
-  };
 
   @override
   void initState() {
     super.initState();
     _notesController = TextEditingController();
+    context.read<RateDriverCubit>().loadTags();
   }
 
   @override
@@ -54,19 +42,8 @@ class _RateDriverViewState extends State<RateDriverView> {
     super.dispose();
   }
 
-  void _toggleLike(_RateDriverLikeOption option) {
-    setState(() {
-      if (_selectedLikes.contains(option)) {
-        _selectedLikes.remove(option);
-      } else {
-        _selectedLikes.add(option);
-      }
-    });
-  }
-
   void _confirmRating() {
-    // Rating API will be wired later.
-    context.pop();
+    context.read<RateDriverCubit>().submit(comment: _notesController.text);
   }
 
   @override
@@ -82,105 +59,166 @@ class _RateDriverViewState extends State<RateDriverView> {
           backgroundColor: AppColors.white,
           onBackPressed: () => context.pop(),
         ),
-        body: Column(
-          children: [
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                children: [
-                  OrderDriverCard(
-                    action: OrderDriverCardAction.bookmark,
-                    onBookmarkPressed: () {
-                      // Wired when bookmark-driver flow is ready.
-                    },
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'كيف كانت تجربتك؟',
-                    textAlign: TextAlign.right,
-                    style: AppTextStyles.arabicBold22.copyWith(
-                      color: AppColors.gray950,
+        body: BlocConsumer<RateDriverCubit, RateDriverState>(
+          listenWhen: (previous, current) =>
+              previous.errorMessage != current.errorMessage ||
+              previous.successMessage != current.successMessage ||
+              previous.status != current.status,
+          listener: (context, state) {
+            if (state.successMessage != null) {
+              AppSnackbar.show(
+                context,
+                text: state.successMessage!,
+                type: AppSnackbarType.success,
+              );
+              context.read<RateDriverCubit>().clearMessages();
+              context.pop(true);
+              return;
+            }
+
+            if (state.errorMessage != null) {
+              AppSnackbar.show(
+                context,
+                text: state.errorMessage!,
+                type: AppSnackbarType.error,
+              );
+              context.read<RateDriverCubit>().clearMessages();
+            }
+          },
+          builder: (context, state) {
+            if (state.isLoading && state.tags.isEmpty) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            if (state.status == RateDriverStatus.failure &&
+                state.tags.isEmpty) {
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(state.errorMessage ?? 'تعذر تحميل خيارات التقييم'),
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () =>
+                          context.read<RateDriverCubit>().loadTags(),
+                      child: const Text('إعادة المحاولة'),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _StarRatingRow(
-                    rating: _rating,
-                    maxStars: _maxStars,
-                    onChanged: (value) => setState(() => _rating = value),
-                  ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'ماذا أعجبك؟',
-                    textAlign: TextAlign.right,
-                    style: AppTextStyles.arabicBold22.copyWith(
-                      color: AppColors.gray950,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'فيك تختار أكثر من خيار',
-                    textAlign: TextAlign.right,
-                    style: AppTextStyles.arabicRegular14.copyWith(
-                      color: AppColors.gray400,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  for (final option in _RateDriverLikeOption.values) ...[
-                    _LikeOptionTile(
-                      label: option.label,
-                      value: _selectedLikes.contains(option),
-                      onChanged: (_) => _toggleLike(option),
-                    ),
-                    if (option != _RateDriverLikeOption.values.last)
-                      const SizedBox(height: 8),
                   ],
-                  const SizedBox(height: 20),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: 'ملاحظات إضافية',
-                          style: AppTextStyles.arabicBold22.copyWith(
-                            color: AppColors.gray950,
-                          ),
+                ),
+              );
+            }
+
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      OrderDriverCard(
+                        name: widget.args.driverName ?? 'السائق',
+                        imageUrl: widget.args.driverAvatarUrl,
+                        action: OrderDriverCardAction.bookmark,
+                        onBookmarkPressed: () {
+                          // Wired when bookmark-driver flow is ready.
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'كيف كانت تجربتك؟',
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.arabicBold22.copyWith(
+                          color: AppColors.gray950,
                         ),
-                        TextSpan(
-                          text: ' (اختياري)',
-                          style: AppTextStyles.arabicRegular16.copyWith(
-                            color: AppColors.gray400,
-                          ),
+                      ),
+                      const SizedBox(height: 12),
+                      _StarRatingRow(
+                        rating: state.rating,
+                        maxStars: _maxStars,
+                        onChanged: (value) =>
+                            context.read<RateDriverCubit>().setRating(value),
+                      ),
+                      const SizedBox(height: 20),
+                      Text(
+                        'ماذا أعجبك؟',
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.arabicBold22.copyWith(
+                          color: AppColors.gray950,
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'فيك تختار أكثر من خيار',
+                        textAlign: TextAlign.right,
+                        style: AppTextStyles.arabicRegular14.copyWith(
+                          color: AppColors.gray400,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (var i = 0; i < state.tags.length; i++) ...[
+                        _LikeOptionTile(
+                          label: state.tags[i].name,
+                          value: state.selectedTagIds.contains(
+                            state.tags[i].id,
+                          ),
+                          onChanged: (_) => context
+                              .read<RateDriverCubit>()
+                              .toggleTag(state.tags[i].id),
+                        ),
+                        if (i != state.tags.length - 1)
+                          const SizedBox(height: 8),
                       ],
-                    ),
-                    textAlign: TextAlign.right,
+                      const SizedBox(height: 20),
+                      Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: 'ملاحظات إضافية',
+                              style: AppTextStyles.arabicBold22.copyWith(
+                                color: AppColors.gray950,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' (اختياري)',
+                              style: AppTextStyles.arabicRegular16.copyWith(
+                                color: AppColors.gray400,
+                              ),
+                            ),
+                          ],
+                        ),
+                        textAlign: TextAlign.right,
+                      ),
+                      const SizedBox(height: 8),
+                      AppTextField(
+                        controller: _notesController,
+                        showLabel: false,
+                        hintText: '... السائق مهذّب، المظهر جيد',
+                        showSupportingText: false,
+                        minLines: 4,
+                        maxLines: 6,
+                        width: double.infinity,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  AppTextField(
-                    controller: _notesController,
-                    showLabel: false,
-                    hintText: '... السائق مهذّب، المظهر جيد',
-                    showSupportingText: false,
-                    minLines: 4,
-                    maxLines: 6,
-                    width: double.infinity,
+                ),
+                Container(
+                  width: double.infinity,
+                  color: AppColors.white,
+                  padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
+                  child: AppButton(
+                    text: 'تأكيد التقييم',
+                    type: AppButtonType.primary,
+                    size: AppButtonSize.large,
+                    isExpanded: true,
+                    textStyle: AppTextStyles.arabicBold18,
+                    state: state.isSubmitting
+                        ? AppButtonState.disabled
+                        : AppButtonState.enabled,
+                    onPressed: state.isSubmitting ? null : _confirmRating,
                   ),
-                ],
-              ),
-            ),
-            Container(
-              width: double.infinity,
-              color: AppColors.white,
-              padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + bottomInset),
-              child: AppButton(
-                text: 'تأكيد التقييم',
-                type: AppButtonType.primary,
-                size: AppButtonSize.large,
-                isExpanded: true,
-                textStyle: AppTextStyles.arabicBold18,
-                onPressed: _confirmRating,
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

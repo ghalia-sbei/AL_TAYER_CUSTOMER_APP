@@ -1,6 +1,7 @@
 import 'package:al_tayer_customer_app/core/errors/failure.dart';
 import 'package:al_tayer_customer_app/core/network/api_error_parser.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'package:al_tayer_customer_app/features/notifications/data/models/notification_item_model.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/models/notifications_page_model.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/models/notifications_unread_count_model.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/repositories/notifications_repository.dart';
@@ -31,6 +32,13 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
   @override
   Future<Either<Failure, NotificationsUnreadCountModel>> getUnreadCount() {
     return _run(() => _remoteDataSource.getUnreadCount());
+  }
+
+  @override
+  Future<Either<Failure, NotificationItemModel>> markAsRead(
+    int notificationId,
+  ) {
+    return _run(() => _remoteDataSource.markAsRead(notificationId));
   }
 
   @override

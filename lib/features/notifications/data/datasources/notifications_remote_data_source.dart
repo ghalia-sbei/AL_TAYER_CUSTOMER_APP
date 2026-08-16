@@ -1,6 +1,7 @@
 import 'package:al_tayer_customer_app/core/constants/api_endpoints.dart';
 import 'package:al_tayer_customer_app/core/network/api_response_model.dart';
 import 'package:al_tayer_customer_app/core/network/dio_client.dart';
+import 'package:al_tayer_customer_app/features/notifications/data/models/notification_item_model.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/models/notifications_page_model.dart';
 import 'package:al_tayer_customer_app/features/notifications/data/models/notifications_unread_count_model.dart';
 import 'package:dio/dio.dart';
@@ -13,6 +14,8 @@ abstract class NotificationsRemoteDataSource {
   });
 
   Future<NotificationsUnreadCountModel> getUnreadCount();
+
+  Future<NotificationItemModel> markAsRead(int notificationId);
 
   Future<String> activateNotifications({
     required String fcmToken,
@@ -71,6 +74,24 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
         requestOptions: RequestOptions(
           path: ApiEndpoints.lookupsNotificationsUnreadCount,
         ),
+        response: response,
+        message: parsed.message,
+      );
+    }
+    return parsed.data!;
+  }
+
+  @override
+  Future<NotificationItemModel> markAsRead(int notificationId) async {
+    final path = ApiEndpoints.lookupsNotificationRead(notificationId);
+    final response = await _dio.patch(path);
+    final parsed = ApiResponseModel<NotificationItemModel>.fromJson(
+      response.data as Map<String, dynamic>,
+      fromJsonT: NotificationItemModel.fromJson,
+    );
+    if (!parsed.success || parsed.data == null) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
         response: response,
         message: parsed.message,
       );

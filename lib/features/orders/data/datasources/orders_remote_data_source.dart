@@ -1,5 +1,6 @@
 import 'package:al_tayer_customer_app/core/constants/api_endpoints.dart';
 import 'package:al_tayer_customer_app/core/network/dio_client.dart';
+import 'package:al_tayer_customer_app/features/orders/data/models/cancellation_reason_model.dart';
 import 'package:al_tayer_customer_app/features/orders/data/models/order_model.dart';
 import 'package:al_tayer_customer_app/features/orders/data/models/orders_page_model.dart';
 import 'package:dio/dio.dart';
@@ -13,7 +14,23 @@ abstract class OrdersRemoteDataSource {
 
   Future<OrderModel> getOrder(int id);
 
-  Future<String> cancelOrder(int id, {required String reason, String? description});
+  Future<CancellationReasonsGroupedModel> getCancellationReasons();
+
+  Future<String> cancelOrder(
+    int id, {
+    required int cancellationReasonId,
+    String? description,
+  });
+
+  /// PATCH `/v1/customer/orders/{id}` — one-time edit (stops and/or services).
+  Future<String> editOrder(
+    int id, {
+    List<Map<String, dynamic>>? stops,
+    List<Map<String, dynamic>>? services,
+  });
+
+  /// PATCH `/v1/customer/orders/{id}/tip` — `{ "amount": 2000 }`.
+  Future<String> addTip(int id, {required num amount});
 }
 
 class OrdersRemoteDataSourceImpl implements OrdersRemoteDataSource {
@@ -50,12 +67,30 @@ class OrdersRemoteDataSourceImpl implements OrdersRemoteDataSource {
   }
 
   @override
+  Future<CancellationReasonsGroupedModel> getCancellationReasons() async {
+    final response = await _dio.get(ApiEndpoints.lookupsCancellationReasons);
+    final data = _ensureSuccessMap(response.data);
+    final raw = data['data'];
+    if (raw is Map<String, dynamic>) {
+      return CancellationReasonsGroupedModel.fromJson(raw);
+    }
+    if (raw is Map) {
+      return CancellationReasonsGroupedModel.fromJson(
+        Map<String, dynamic>.from(raw),
+      );
+    }
+    return const CancellationReasonsGroupedModel();
+  }
+
+  @override
   Future<String> cancelOrder(
     int id, {
-    required String reason,
+    required int cancellationReasonId,
     String? description,
   }) async {
-    final body = <String, dynamic>{'reason': reason};
+    final body = <String, dynamic>{
+      'cancellation_reason_id': cancellationReasonId,
+    };
     if (description != null && description.isNotEmpty) {
       body['description'] = description;
     }
@@ -65,6 +100,34 @@ class OrdersRemoteDataSourceImpl implements OrdersRemoteDataSource {
     );
     final data = _ensureSuccessMap(response.data);
     return (data['message'] as String?) ?? 'تم إلغاء الطلب بنجاح.';
+  }
+
+  @override
+  Future<String> editOrder(
+    int id, {
+    List<Map<String, dynamic>>? stops,
+    List<Map<String, dynamic>>? services,
+  }) async {
+    final body = <String, dynamic>{};
+    if (stops != null) body['stops'] = stops;
+    if (services != null) body['services'] = services;
+
+    final response = await _dio.patch(
+      ApiEndpoints.customerOrder(id),
+      data: body,
+    );
+    final data = _ensureSuccessMap(response.data);
+    return (data['message'] as String?) ?? 'تم تعديل الطلب بنجاح.';
+  }
+
+  @override
+  Future<String> addTip(int id, {required num amount}) async {
+    final response = await _dio.patch(
+      ApiEndpoints.customerOrderTip(id),
+      data: {'amount': amount},
+    );
+    final data = _ensureSuccessMap(response.data);
+    return (data['message'] as String?) ?? 'تمت إضافة الإكرامية بنجاح.';
   }
 
   Map<String, dynamic> _ensureSuccessMap(dynamic data) {

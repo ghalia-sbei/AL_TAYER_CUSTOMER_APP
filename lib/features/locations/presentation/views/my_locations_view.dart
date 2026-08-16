@@ -8,6 +8,8 @@ import 'package:al_tayer_customer_app/core/widgets/custom_dialog.dart';
 import 'package:al_tayer_customer_app/core/widgets/empty_component.dart';
 import 'package:al_tayer_customer_app/features/locations/data/models/responses/saved_address_model.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/my_locations_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_cubit.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/my_locations/my_locations_state.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/widgets/location_card.dart';
@@ -16,13 +18,20 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 class MyLocationsView extends StatefulWidget {
-  const MyLocationsView({super.key});
+  const MyLocationsView({
+    super.key,
+    this.args = const MyLocationsArgs(),
+  });
+
+  final MyLocationsArgs args;
 
   @override
   State<MyLocationsView> createState() => _MyLocationsViewState();
 }
 
 class _MyLocationsViewState extends State<MyLocationsView> {
+  bool get _selectForOrderStop => widget.args.selectForOrderStop;
+
   @override
   void initState() {
     super.initState();
@@ -30,6 +39,20 @@ class _MyLocationsViewState extends State<MyLocationsView> {
   }
 
   Future<void> _openAddLocation() async {
+    if (_selectForOrderStop) {
+      final exit = await context.pushNamed<LocationMapExit>(
+        RouteNames.addLocation,
+        extra: const LocationFormArgs(
+          isOrderStop: true,
+          lockSearch: false,
+        ),
+      );
+      if (exit?.confirmed != null && mounted) {
+        context.pop(exit!.confirmed);
+      }
+      return;
+    }
+
     final changed = await context.pushNamed<bool>(RouteNames.addLocation);
     if (changed == true && mounted) {
       context.read<MyLocationsCubit>().loadAddresses();
@@ -52,6 +75,27 @@ class _MyLocationsViewState extends State<MyLocationsView> {
     );
     if (changed == true && mounted) {
       context.read<MyLocationsCubit>().loadAddresses();
+    }
+  }
+
+  Future<void> _openSelectLocation(SavedAddressModel address) async {
+    final exit = await context.pushNamed<LocationMapExit>(
+      RouteNames.addLocation,
+      extra: LocationFormArgs(
+        isOrderStop: true,
+        lockSearch: true,
+        id: address.id,
+        name: address.label,
+        formattedAddress: address.formattedAddress,
+        latitude: address.latitude,
+        longitude: address.longitude,
+        governorateId: address.governorateId,
+        isDefault: address.isDefault,
+        saveAddress: false,
+      ),
+    );
+    if (exit?.confirmed != null && mounted) {
+      context.pop(exit!.confirmed);
     }
   }
 
@@ -171,10 +215,20 @@ class _MyLocationsViewState extends State<MyLocationsView> {
                   ? LocationCardState.defaultState
                   : LocationCardState.saved,
               showCaption: address.isDefault,
-              showActions: true,
-              showArrow: false,
-              onEdit: () => _openEditLocation(address),
-              onDelete: () => _showDeleteLocationDialog(address),
+              showActions: !_selectForOrderStop,
+              showArrow: _selectForOrderStop,
+              onTap: _selectForOrderStop
+                  ? () => _openSelectLocation(address)
+                  : null,
+              onArrowTap: _selectForOrderStop
+                  ? () => _openSelectLocation(address)
+                  : null,
+              onEdit: _selectForOrderStop
+                  ? null
+                  : () => _openEditLocation(address),
+              onDelete: _selectForOrderStop
+                  ? null
+                  : () => _showDeleteLocationDialog(address),
             ),
           );
         },

@@ -60,10 +60,7 @@ class _MyOrdersViewState extends State<MyOrdersView> {
   }
 
   OrderStatusTag? _mapStatus(String status) => switch (status) {
-        'pending_confirmation' ||
-        'searching_for_driver' ||
-        'driver_assigned' =>
-          null,
+        'searching_for_driver' || 'driver_assigned' => null,
         'driver_en_route_to_pickup' || 'out_for_delivery' =>
           OrderStatusTag.ongoing,
         'completed' => OrderStatusTag.completed,

@@ -13,6 +13,7 @@ class DriverCommentCard extends StatelessWidget {
     required this.rating,
     this.body,
     this.imageUrl,
+    this.tags = const [],
   });
 
   final String userName;
@@ -20,8 +21,10 @@ class DriverCommentCard extends StatelessWidget {
   final double rating;
   final String? body;
   final String? imageUrl;
+  final List<String> tags;
 
   bool get _hasBody => body != null && body!.trim().isNotEmpty;
+  bool get _hasTags => tags.isNotEmpty;
 
   String get _ratingLabel {
     if (rating == rating.truncateToDouble()) {
@@ -95,8 +98,36 @@ class DriverCommentCard extends StatelessWidget {
               ),
             ],
           ),
+          if (_hasTags) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.start,
+              children: [
+                for (final tag in tags)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary50,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.primary200),
+                    ),
+                    child: Text(
+                      tag,
+                      style: AppTextStyles.arabicRegular12.copyWith(
+                        color: AppColors.primary600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
           if (_hasBody) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
             Text(
               body!,
               textAlign: TextAlign.right,

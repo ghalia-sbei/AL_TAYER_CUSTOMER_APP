@@ -46,10 +46,14 @@ class AdditionalServicesSection extends StatefulWidget {
     super.key,
     required this.services,
     this.onServiceToggled,
+    this.initialQuantities = const {},
   });
 
   final List<VehicleAdditionalService> services;
   final ServiceToggleCallback? onServiceToggled;
+
+  /// serviceId (string) → quantity. Applied once when the section mounts.
+  final Map<String, int> initialQuantities;
 
   @override
   State<AdditionalServicesSection> createState() =>
@@ -60,6 +64,39 @@ class _AdditionalServicesSectionState extends State<AdditionalServicesSection> {
   final Set<String> _checkedServiceIds = {};
   final Set<String> _expandedServiceIds = {};
   final Map<String, String> _selectedOptionIds = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _applyInitialQuantities();
+  }
+
+  void _applyInitialQuantities() {
+    for (final entry in widget.initialQuantities.entries) {
+      final serviceId = entry.key;
+      final quantity = entry.value;
+      if (quantity <= 0) continue;
+
+      VehicleAdditionalService? service;
+      for (final s in widget.services) {
+        if (s.id == serviceId) {
+          service = s;
+          break;
+        }
+      }
+      if (service == null) continue;
+
+      _checkedServiceIds.add(serviceId);
+      if (service.type == VehicleServiceType.expandableRadios) {
+        final optionId = '${serviceId}_$quantity';
+        final hasOption = service.options.any((o) => o.id == optionId);
+        if (hasOption) {
+          _selectedOptionIds[serviceId] = optionId;
+          _expandedServiceIds.add(serviceId);
+        }
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

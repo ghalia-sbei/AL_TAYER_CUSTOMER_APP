@@ -68,10 +68,15 @@ class PlaceOrderRemoteDataSourceImpl implements PlaceOrderRemoteDataSource {
     );
   }
 
-  /// Intentionally not calling the API until the backend response is fixed.
   @override
   Future<List<HandlingInstructionModel>> getHandlingInstructions() async {
-    return const [];
+    final response = await _dio.get(ApiEndpoints.lookupsHandlingInstructions);
+    final data = _ensureSuccessMap(response.data);
+    return _parseWrappedList(
+      data['data'],
+      key: 'handling_instructions',
+      map: HandlingInstructionModel.fromJson,
+    );
   }
 
   @override
@@ -107,7 +112,12 @@ class PlaceOrderRemoteDataSourceImpl implements PlaceOrderRemoteDataSource {
     if (raw is Map<String, dynamic>) {
       return PricingEstimateModel.fromJson(raw);
     }
-    if (data.containsKey('subtotal') || data.containsKey('pricing_rule_id')) {
+    if (raw is Map) {
+      return PricingEstimateModel.fromJson(Map<String, dynamic>.from(raw));
+    }
+    if (data.containsKey('regular') ||
+        data.containsKey('priority') ||
+        data.containsKey('pricing_rule_id')) {
       return PricingEstimateModel.fromJson(data);
     }
     throw DioException(

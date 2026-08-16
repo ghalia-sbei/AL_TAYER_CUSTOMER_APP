@@ -22,7 +22,7 @@ extension CanceledReasonX on CanceledReason {
   };
 }
 
-/// Sub-phase while status is [TrackingOrderStatus.pendingPickup].
+/// Sub-phase while status is [TrackingOrderStatus.driverEnRouteToPickup].
 enum PendingPickupPhase {
   /// Driver is en route to the pickup point — edit/cancel still allowed.
   onTheWay,
@@ -31,8 +31,7 @@ enum PendingPickupPhase {
   loading,
 }
 
-/// Sub-phase while status is [TrackingOrderStatus.pendingDelivery].
-/// Sheet UI is the same; map/driver location differ (wired later).
+/// Sub-phase while status is [TrackingOrderStatus.outForDelivery].
 enum PendingDeliveryPhase {
   /// Driver is en route to the delivery point.
   onTheWay,
@@ -41,110 +40,147 @@ enum PendingDeliveryPhase {
   unloading,
 }
 
+/// UI status for the tracking screen.
+///
+/// Backend order statuses (snake_case) map via [TrackingOrderStatusX.fromApiStatus]:
+/// `searching_for_driver`, `driver_assigned`, `driver_en_route_to_pickup`,
+/// `out_for_delivery`, `completed`, `cancelled`.
+///
+/// Immediate-order accept may currently skip a distinct `driver_assigned`
+/// broadcast and send `driver_en_route_to_pickup` only (backend bug). UI must
+/// treat `driver_en_route_to_pickup` as sufficient — do not wait for
+/// `driver_assigned`.
+///
+/// [noDriverFound] / [orderRejected] are client/UX-only (not order enum values).
 enum TrackingOrderStatus {
-  waiting,
-  orderRejected,
   searchingForDriver,
-  noDriverFound,
-  canceled,
-  pendingPickup,
-  pendingDelivery,
+  driverAssigned,
+  driverEnRouteToPickup,
+  outForDelivery,
   completed,
+  canceled,
+  noDriverFound,
+  orderRejected,
 }
 
 extension TrackingOrderStatusX on TrackingOrderStatus {
+  /// Maps API `status` string → UI enum. Unknown / empty → [searchingForDriver].
+  static TrackingOrderStatus fromApiStatus(String? raw) {
+    switch ((raw ?? '').trim().toLowerCase()) {
+      case 'searching_for_driver':
+        return TrackingOrderStatus.searchingForDriver;
+      case 'driver_assigned':
+        return TrackingOrderStatus.driverAssigned;
+      case 'driver_en_route_to_pickup':
+        return TrackingOrderStatus.driverEnRouteToPickup;
+      case 'out_for_delivery':
+        return TrackingOrderStatus.outForDelivery;
+      case 'completed':
+        return TrackingOrderStatus.completed;
+      case 'cancelled':
+      case 'canceled':
+        return TrackingOrderStatus.canceled;
+      default:
+        return TrackingOrderStatus.searchingForDriver;
+    }
+  }
+
   String get appBarTitle => switch (this) {
-    TrackingOrderStatus.waiting => 'بانتظار التأكيد',
-    TrackingOrderStatus.orderRejected => 'مرفوض',
     TrackingOrderStatus.searchingForDriver => 'البحث عن سائق',
-    TrackingOrderStatus.noDriverFound => 'لم نعثر على سائق',
-    TrackingOrderStatus.canceled => 'ملغى',
-    TrackingOrderStatus.pendingPickup => 'بالطريق للاستلام',
-    TrackingOrderStatus.pendingDelivery => 'بالطريق للتسليم',
+    TrackingOrderStatus.driverAssigned => 'تم تعيين سائق',
+    TrackingOrderStatus.driverEnRouteToPickup => 'بالطريق للاستلام',
+    TrackingOrderStatus.outForDelivery => 'بالطريق للتسليم',
     TrackingOrderStatus.completed => 'مكتمل',
+    TrackingOrderStatus.canceled => 'ملغى',
+    TrackingOrderStatus.noDriverFound => 'لم نعثر على سائق',
+    TrackingOrderStatus.orderRejected => 'مرفوض',
   };
 
   OrderProgressBarState get progressBarState => switch (this) {
-    TrackingOrderStatus.waiting => OrderProgressBarState.waiting,
-    TrackingOrderStatus.orderRejected => OrderProgressBarState.orderRejected,
     TrackingOrderStatus.searchingForDriver =>
       OrderProgressBarState.searchingForDriver,
-    TrackingOrderStatus.noDriverFound => OrderProgressBarState.noDriverFound,
-    TrackingOrderStatus.canceled => OrderProgressBarState.canceled,
-    TrackingOrderStatus.pendingPickup => OrderProgressBarState.pendingPickup,
-    TrackingOrderStatus.pendingDelivery =>
+    TrackingOrderStatus.driverAssigned =>
+      OrderProgressBarState.driverFoundAndScheduled,
+    TrackingOrderStatus.driverEnRouteToPickup =>
+      OrderProgressBarState.pendingPickup,
+    TrackingOrderStatus.outForDelivery =>
       OrderProgressBarState.pendingDelivery,
     TrackingOrderStatus.completed => OrderProgressBarState.completed,
+    TrackingOrderStatus.canceled => OrderProgressBarState.canceled,
+    TrackingOrderStatus.noDriverFound => OrderProgressBarState.noDriverFound,
+    TrackingOrderStatus.orderRejected => OrderProgressBarState.orderRejected,
   };
 
   String get sheetTitle => switch (this) {
-    TrackingOrderStatus.waiting => 'طلبك وصلنا!',
-    TrackingOrderStatus.orderRejected => 'تم رفض الطلب',
     TrackingOrderStatus.searchingForDriver => 'عم ندورلك على سائق!',
-    TrackingOrderStatus.noDriverFound => 'لسا ما لقينا سائق!',
-    TrackingOrderStatus.canceled => 'تم إلغاء الطلب',
-    TrackingOrderStatus.pendingPickup => 'السائق جاي لعندك!',
-    TrackingOrderStatus.pendingDelivery => 'شحنتك بالطريق!',
+    TrackingOrderStatus.driverAssigned => 'لقينا سائق لطلبك!',
+    TrackingOrderStatus.driverEnRouteToPickup => 'السائق جاي لعندك!',
+    TrackingOrderStatus.outForDelivery => 'شحنتك بالطريق!',
     TrackingOrderStatus.completed => 'وصلت بالسلامة!',
+    TrackingOrderStatus.canceled => 'تم إلغاء الطلب',
+    TrackingOrderStatus.noDriverFound => 'لسا ما لقينا سائق!',
+    TrackingOrderStatus.orderRejected => 'تم رفض الطلب',
   };
 
   Color get sheetTitleColor => switch (this) {
     TrackingOrderStatus.noDriverFound => AppColors.error500,
-    _ => AppColors.gray950,
+    _ => AppColors.primary800,
   };
 
   String get sheetSubtitle => switch (this) {
-    TrackingOrderStatus.waiting =>
-      'عم نراجع طلبك لنتأكد من كل التفاصيل، وما رح يطول الموضوع.',
-    TrackingOrderStatus.orderRejected =>
-      'طلبك انرفض وما عاد عم يتابع. إذا احتجت مساعدة، فريق الدعم جاهز يساعدك.',
     TrackingOrderStatus.searchingForDriver =>
-      'عم نبحث عن أقرب سائق متاح لطلبك، وما رح يطول الموضوع.',
-    TrackingOrderStatus.noDriverFound =>
-      'ما قدرنا نلاقي سائق حالياً، فيك تزيد الإكرامية أو تنتظر شوي ونجرب مرة تانية.',
-    TrackingOrderStatus.canceled =>
-      'تم إلغاء طلبك، وإذا كان عندك أي استفسار أو احتجت مساعدة، فريق الدعم جاهز لمساعدتك.',
-    TrackingOrderStatus.pendingPickup =>
-      'تم قبول طلبك، والسائق بالطريق إلى نقطة الاستلام، فيك تتابع موقعه مباشرة من الخريطة.',
-    TrackingOrderStatus.pendingDelivery =>
-      'تم استلام الشحنة، والسائق متجه لنقطة التسليم، تابع الرحلة لحظة بلحظة.',
+      'عم ندور على أقرب سائق متاح لطلبك، ثواني وبنرجعلك.',
+    TrackingOrderStatus.driverAssigned =>
+      'السائق قبل الطلب. للمنطلبات الفورية بيتوجه للاستلام، وللمجدولة بينتظر وقت التنفيذ.',
+    TrackingOrderStatus.driverEnRouteToPickup =>
+      'السائق بالطريق لنقطة التعبئة. فيك تعدل الطلب لمرة واحدة قبل ما يوصل.',
+    TrackingOrderStatus.outForDelivery =>
+      'تم التحميل والسائق متجه لنقطة / نقاط التسليم.',
     TrackingOrderStatus.completed =>
-      'تم تسليم الشحنة بنجاح، شكراً لاختيارك تطبيقنا ونتمنى نشوفك بطلباتك الجاية.',
+      'تم تسليم الشحنة بنجاح. قيّم تجربتك مع السائق.',
+    TrackingOrderStatus.canceled =>
+      'تم إلغاء الطلب ولن يكمل مسار التوصيل.',
+    TrackingOrderStatus.noDriverFound =>
+      'ما قدرنا نلاقي سائق بهاللحظة. جرب تضيف إكرامية أو أعد المحاولة.',
+    TrackingOrderStatus.orderRejected =>
+      'النظام ما قدر يوافق على هاد الطلب. تواصل مع الدعم لتعرف السبب.',
   };
 
   TextAlign get sheetSubtitleAlign => switch (this) {
-    TrackingOrderStatus.waiting => TextAlign.center,
-    TrackingOrderStatus.orderRejected => TextAlign.right,
     TrackingOrderStatus.searchingForDriver => TextAlign.right,
-    TrackingOrderStatus.noDriverFound => TextAlign.right,
-    TrackingOrderStatus.canceled => TextAlign.right,
-    TrackingOrderStatus.pendingPickup => TextAlign.right,
-    TrackingOrderStatus.pendingDelivery => TextAlign.right,
-    TrackingOrderStatus.completed => TextAlign.right,
+    _ => TextAlign.right,
   };
 
   bool get showSupportInAppBar => switch (this) {
-    TrackingOrderStatus.waiting => true,
     TrackingOrderStatus.orderRejected => false,
-    TrackingOrderStatus.searchingForDriver => true,
-    TrackingOrderStatus.noDriverFound => true,
-    TrackingOrderStatus.canceled => true,
-    TrackingOrderStatus.pendingPickup => true,
-    TrackingOrderStatus.pendingDelivery => false,
-    TrackingOrderStatus.completed => true,
+    TrackingOrderStatus.outForDelivery => false,
+    _ => true,
   };
 
   bool get showsDriverCard => switch (this) {
-    TrackingOrderStatus.pendingPickup ||
-    TrackingOrderStatus.pendingDelivery ||
+    TrackingOrderStatus.driverAssigned ||
+    TrackingOrderStatus.driverEnRouteToPickup ||
+    TrackingOrderStatus.outForDelivery ||
     TrackingOrderStatus.completed => true,
+    _ => false,
+  };
+
+  /// Live driver marker is relevant once a driver is on the trip.
+  bool get tracksDriverLocation => switch (this) {
+    TrackingOrderStatus.driverAssigned ||
+    TrackingOrderStatus.driverEnRouteToPickup ||
+    TrackingOrderStatus.outForDelivery => true,
     _ => false,
   };
 }
 
 class TrackingOrderArgs {
   const TrackingOrderArgs({
-    this.status = TrackingOrderStatus.waiting,
+    this.orderId,
+    this.driverId,
+    this.driverName,
+    this.driverAvatarUrl,
+    this.status = TrackingOrderStatus.searchingForDriver,
     this.initialMode = TrackingSheetMode.uncollapsed,
     this.canceledReason = CanceledReason.userCanceled,
     this.pendingPickupPhase = PendingPickupPhase.onTheWay,
@@ -152,19 +188,21 @@ class TrackingOrderArgs {
     this.mapSnackbarMessage,
   });
 
+  final int? orderId;
+  final int? driverId;
+  final String? driverName;
+  final String? driverAvatarUrl;
   final TrackingOrderStatus status;
   final TrackingSheetMode initialMode;
 
-  /// Used when [status] is [TrackingOrderStatus.canceled]. Static until backend wiring.
+  /// Used when [status] is [TrackingOrderStatus.canceled].
   final CanceledReason canceledReason;
 
-  /// Used when [status] is [TrackingOrderStatus.pendingPickup].
+  /// Used when [status] is [TrackingOrderStatus.driverEnRouteToPickup].
   final PendingPickupPhase pendingPickupPhase;
 
-  /// Used when [status] is [TrackingOrderStatus.pendingDelivery].
-  /// UI is identical across phases for now (map differences later).
+  /// Used when [status] is [TrackingOrderStatus.outForDelivery].
   final PendingDeliveryPhase pendingDeliveryPhase;
 
-  /// Floating [AppSnackbar] message above the sheet. From backend later; null = hidden.
   final String? mapSnackbarMessage;
 }

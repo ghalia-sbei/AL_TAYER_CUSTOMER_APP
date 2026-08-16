@@ -1,3 +1,4 @@
+import 'package:al_tayer_customer_app/app/di/service_locator.dart';
 import 'package:al_tayer_customer_app/app/router/route_names.dart';
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
@@ -5,6 +6,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_button.dart';
 import 'package:al_tayer_customer_app/core/widgets/empty_component.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/models/home_args.dart';
+import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -14,11 +16,6 @@ class ReceivedOrderView extends StatelessWidget {
   const ReceivedOrderView({super.key});
 
   static const _steps = [
-    (
-      title: 'بانتظار التأكيد',
-      subtitle: 'النظام بيستلم طلبك وبيتأكد من كل التفاصيل يلي دخلتها.',
-      iconAsset: AppAssets.orderStatusWaitingIcon,
-    ),
     (
       title: 'البحث عن سائق',
       subtitle:
@@ -127,13 +124,19 @@ class ReceivedOrderView extends StatelessWidget {
                       size: AppButtonSize.large,
                       isExpanded: true,
                       textStyle: AppTextStyles.arabicBold18,
-                      onPressed: () => context.pushNamed(
-                        RouteNames.trackingOrder,
-                        // remove extra later when done previewing
-                        extra: const TrackingOrderArgs(
-                          status: TrackingOrderStatus.waiting,
-                        ),
-                      ),
+                      onPressed: () {
+                        final created =
+                            getIt<PlaceOrderCubit>().state.createdOrder;
+                        context.pushNamed(
+                          RouteNames.trackingOrder,
+                          extra: TrackingOrderArgs(
+                            orderId: created?.id,
+                            status: TrackingOrderStatusX.fromApiStatus(
+                              created?.status,
+                            ),
+                          ),
+                        );
+                      },
                     ),
                     const SizedBox(height: 8),
                     AppButton(

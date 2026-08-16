@@ -7,6 +7,7 @@ import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_cubit.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/view_models/add_location/add_location_state.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/widgets/address_details_sheet.dart';
@@ -30,6 +31,7 @@ class _AddLocationViewState extends State<AddLocationView> {
   static const _defaultTarget = LatLng(33.5138, 36.2765);
   static const _pinMarkerId = MarkerId('selected_location');
   static const _pinLogicalSize = 48.0;
+  static const _resolvingLabel = 'يتم تحديد الموقع';
 
   late final TextEditingController _searchController;
   late final TextEditingController _nameController;
@@ -40,11 +42,16 @@ class _AddLocationViewState extends State<AddLocationView> {
   GoogleMapController? _mapController;
   BitmapDescriptor? _pinIcon;
   LatLng _pinPosition = _defaultTarget;
+  LatLng? _cameraTarget;
   var _ignoreNextCameraIdle = false;
   var _mapReady = false;
   var _isDraggingPin = false;
+  var _isCameraMoving = false;
   var _sheetExpanded = false;
   var _saveAddress = false;
+
+  bool get _useFixedPin => widget.args.isOrderStop;
+  bool get _lockSearch => widget.args.lockSearch;
 
   @override
   void initState() {
@@ -63,15 +70,27 @@ class _AddLocationViewState extends State<AddLocationView> {
     _sheetExpanded = args.isOrderStop;
     if (args.latitude != null && args.longitude != null) {
       _pinPosition = LatLng(args.latitude!, args.longitude!);
+      _cameraTarget = _pinPosition;
     }
-    _loadPinIcon();
-    final searchQuery = args.initialSearchQuery?.trim();
-    if (searchQuery != null && searchQuery.isNotEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        context.read<AddLocationCubit>().submitSearch(searchQuery);
-      });
+    if (!_useFixedPin) {
+      _loadPinIcon();
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final cubit = context.read<AddLocationCubit>();
+      final placeId = args.placeId?.trim();
+      if (placeId != null && placeId.isNotEmpty) {
+        cubit.selectSuggestion(
+          placeId: placeId,
+          description: args.formattedAddress ?? '',
+        );
+        return;
+      }
+      final searchQuery = args.initialSearchQuery?.trim();
+      if (searchQuery != null && searchQuery.isNotEmpty && !_lockSearch) {
+        cubit.submitSearch(searchQuery);
+      }
+    });
   }
 
   static String _localPhoneDigits(String? phone) {
@@ -136,7 +155,7 @@ class _AddLocationViewState extends State<AddLocationView> {
       existingSavedAddressId: existingId,
     );
     if (!mounted || result == null) return;
-    _pop(result);
+    _pop(LocationMapExit(confirmed: result));
   }
 
   void _unfocus() {
@@ -147,6 +166,29 @@ class _AddLocationViewState extends State<AddLocationView> {
     _unfocus();
     if (!mounted) return;
     context.pop(result);
+  }
+
+  void _onBackPressed() {
+    if (widget.args.isOrderStop) {
+      final preview = _previewAddressForExit();
+      _pop(LocationMapExit(previewAddress: preview));
+      return;
+    }
+    _pop();
+  }
+
+  String? _previewAddressForExit() {
+    final text = _searchController.text.trim();
+    if (text.isNotEmpty && text != _resolvingLabel) return text;
+    final formatted = context.read<AddLocationCubit>().state.formattedAddress;
+    final trimmed = formatted?.trim();
+    if (trimmed != null && trimmed.isNotEmpty) return trimmed;
+    return text.isEmpty ? null : text;
+  }
+
+  void _setResolvingSearchText() {
+    if (_searchController.text == _resolvingLabel) return;
+    _searchController.text = _resolvingLabel;
   }
 
   @override
@@ -191,33 +233,39 @@ class _AddLocationViewState extends State<AddLocationView> {
     }
   }
 
-  Set<Marker> get _markers => {
-        Marker(
-          markerId: _pinMarkerId,
-          position: _pinPosition,
-          icon: _pinIcon ?? BitmapDescriptor.defaultMarker,
-          anchor: const Offset(0.5, 1),
-          draggable: true,
-          onDragStart: (_) {
-            _isDraggingPin = true;
-          },
-          onDragEnd: (LatLng position) {
-            _isDraggingPin = false;
-            setState(() => _pinPosition = position);
-            context.read<AddLocationCubit>().onPinMoved(
-                  latitude: position.latitude,
-                  longitude: position.longitude,
-                );
-          },
-        ),
-      };
+  Set<Marker> get _markers {
+    if (_useFixedPin) return {};
+    return {
+      Marker(
+        markerId: _pinMarkerId,
+        position: _pinPosition,
+        icon: _pinIcon ?? BitmapDescriptor.defaultMarker,
+        anchor: const Offset(0.5, 1),
+        draggable: true,
+        onDragStart: (_) {
+          _isDraggingPin = true;
+        },
+        onDragEnd: (LatLng position) {
+          _isDraggingPin = false;
+          setState(() => _pinPosition = position);
+          context.read<AddLocationCubit>().onPinMoved(
+                latitude: position.latitude,
+                longitude: position.longitude,
+              );
+        },
+      ),
+    };
+  }
 
   Future<void> _animateTo(LatLng target, {double zoom = 16}) async {
     final controller = _mapController;
     if (controller == null) return;
 
     _ignoreNextCameraIdle = true;
-    setState(() => _pinPosition = target);
+    setState(() {
+      _pinPosition = target;
+      _cameraTarget = target;
+    });
     await controller.animateCamera(
       CameraUpdate.newCameraPosition(
         CameraPosition(target: target, zoom: zoom),
@@ -266,250 +314,340 @@ class _AddLocationViewState extends State<AddLocationView> {
     }
   }
 
+  Future<void> _onFixedPinCameraIdle() async {
+    if (_ignoreNextCameraIdle) {
+      _ignoreNextCameraIdle = false;
+      _isCameraMoving = false;
+      final formatted =
+          context.read<AddLocationCubit>().state.formattedAddress?.trim();
+      if (formatted != null &&
+          formatted.isNotEmpty &&
+          _searchController.text == _resolvingLabel) {
+        _searchController.text = formatted;
+      }
+      return;
+    }
+
+    final target = _cameraTarget ?? _pinPosition;
+    setState(() {
+      _pinPosition = target;
+      _isCameraMoving = false;
+    });
+    _setResolvingSearchText();
+    await context.read<AddLocationCubit>().onPinMoved(
+          latitude: target.latitude,
+          longitude: target.longitude,
+        );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = context.read<AddLocationCubit>();
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.gray100,
-        resizeToAvoidBottomInset: false,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: GoogleMap(
-                initialCameraPosition: CameraPosition(
-                  target: _pinPosition,
-                  zoom: 14,
-                ),
-                markers: _markers,
-                myLocationEnabled: true,
-                myLocationButtonEnabled: false,
-                zoomControlsEnabled: false,
-                mapToolbarEnabled: false,
-                compassEnabled: false,
-                onMapCreated: (controller) {
-                  _mapController = controller;
-                  _mapReady = true;
-                  final state = cubit.state;
-                  if (state.latitude != null && state.longitude != null) {
-                    _animateTo(LatLng(state.latitude!, state.longitude!));
-                  } else {
-                    cubit.onPinMoved(
-                      latitude: _defaultTarget.latitude,
-                      longitude: _defaultTarget.longitude,
-                    );
-                  }
-                },
-                onCameraIdle: () {
-                  if (_ignoreNextCameraIdle) {
-                    _ignoreNextCameraIdle = false;
-                  }
-                },
-                onTap: (LatLng position) {
-                  cubit.hideSuggestions();
-                  setState(() => _pinPosition = position);
-                  cubit.onPinMoved(
-                    latitude: position.latitude,
-                    longitude: position.longitude,
-                  );
-                },
-              ),
-            ),
-            Positioned.fill(
-              child: BlocConsumer<AddLocationCubit, AddLocationState>(
-                listenWhen: (previous, current) =>
-                    previous.status != current.status ||
-                    previous.errorMessage != current.errorMessage ||
-                    previous.successMessage != current.successMessage ||
-                    previous.formattedAddress != current.formattedAddress ||
-                    previous.latitude != current.latitude ||
-                    previous.longitude != current.longitude,
-                listener: (context, state) {
-                  if (state.formattedAddress != null &&
-                      _searchController.text != state.formattedAddress) {
-                    _searchController.text = state.formattedAddress!;
-                  }
-
-                  if (state.latitude != null &&
-                      state.longitude != null &&
-                      _mapReady &&
-                      !_isDraggingPin) {
-                    final next = LatLng(state.latitude!, state.longitude!);
-                    const epsilon = 0.00008;
-                    final movedFar =
-                        (next.latitude - _pinPosition.latitude).abs() >
-                            epsilon ||
-                        (next.longitude - _pinPosition.longitude).abs() >
-                            epsilon;
-                    if (movedFar) {
-                      _animateTo(next);
+      child: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) return;
+          _onBackPressed();
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.gray100,
+          resizeToAvoidBottomInset: false,
+          body: Stack(
+            children: [
+              Positioned.fill(
+                child: GoogleMap(
+                  initialCameraPosition: CameraPosition(
+                    target: _pinPosition,
+                    zoom: 14,
+                  ),
+                  markers: _markers,
+                  myLocationEnabled: true,
+                  myLocationButtonEnabled: false,
+                  zoomControlsEnabled: false,
+                  mapToolbarEnabled: false,
+                  compassEnabled: false,
+                  onMapCreated: (controller) {
+                    _mapController = controller;
+                    _mapReady = true;
+                    final state = cubit.state;
+                    final hasPlaceId = widget.args.placeId?.trim().isNotEmpty ==
+                        true;
+                    if (hasPlaceId) {
+                      // Wait for place details; avoid reverse-geocoding default.
+                      _ignoreNextCameraIdle = true;
+                      return;
                     }
-                  }
-
-                  if (state.errorMessage != null) {
-                    AppSnackbar.show(
-                      context,
-                      text: state.errorMessage!,
-                      type: AppSnackbarType.error,
-                    );
-                    context.read<AddLocationCubit>().clearMessages();
-                  } else if (state.status == AddLocationStatus.success) {
-                    AppSnackbar.show(
-                      context,
-                      text: state.successMessage ?? 'تم بنجاح',
-                      type: AppSnackbarType.success,
-                    );
-                    _pop(true);
-                  }
-                },
-                builder: (context, state) {
-                  final media = MediaQuery.of(context);
-                  final keyboardInset = media.viewInsets.bottom;
-                  final searchBarHeight =
-                      media.padding.top + 56 + 16;
-                  final maxSheetHeight = (media.size.height -
-                          keyboardInset -
-                          searchBarHeight -
-                          8)
-                      .clamp(200.0, media.size.height);
-
-                  return Stack(
-                    fit: StackFit.expand,
-                    children: [
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: AppBarSearchBack(
-                    controller: _searchController,
-                    hintText: 'ابحث عن عنوان...',
-                    onBackPressed: _pop,
-                    onSubmitted: cubit.submitSearch,
+                    if (state.latitude != null && state.longitude != null) {
+                      _animateTo(LatLng(state.latitude!, state.longitude!));
+                    } else {
+                      cubit.onPinMoved(
+                        latitude: _defaultTarget.latitude,
+                        longitude: _defaultTarget.longitude,
+                      );
+                    }
+                  },
+                  onCameraMove: (position) {
+                    _cameraTarget = position.target;
+                    if (!_useFixedPin) return;
+                    if (!_isCameraMoving) {
+                      _isCameraMoving = true;
+                    }
+                    _setResolvingSearchText();
+                  },
+                  onCameraIdle: () {
+                    if (_useFixedPin) {
+                      _onFixedPinCameraIdle();
+                      return;
+                    }
+                    if (_ignoreNextCameraIdle) {
+                      _ignoreNextCameraIdle = false;
+                    }
+                  },
+                  onTap: _useFixedPin
+                      ? null
+                      : (LatLng position) {
+                          cubit.hideSuggestions();
+                          setState(() => _pinPosition = position);
+                          cubit.onPinMoved(
+                            latitude: position.latitude,
+                            longitude: position.longitude,
+                          );
+                        },
+                ),
+              ),
+              if (_useFixedPin)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Transform.translate(
+                        offset: const Offset(0, -_pinLogicalSize / 2),
+                        child: SvgPicture.asset(
+                          AppAssets.mapPointIcon,
+                          width: _pinLogicalSize,
+                          height: _pinLogicalSize,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
-                if (state.isResolvingLocation)
-                  const Positioned(
-                    top: 100,
-                    left: 0,
-                    right: 0,
-                    child: Center(
-                      child: Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(10),
-                          child: SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2.5),
+              Positioned.fill(
+                child: BlocConsumer<AddLocationCubit, AddLocationState>(
+                  listenWhen: (previous, current) =>
+                      previous.status != current.status ||
+                      previous.errorMessage != current.errorMessage ||
+                      previous.successMessage != current.successMessage ||
+                      previous.formattedAddress != current.formattedAddress ||
+                      previous.phase != current.phase ||
+                      previous.latitude != current.latitude ||
+                      previous.longitude != current.longitude,
+                  listener: (context, state) {
+                    if (state.isResolvingLocation || _isCameraMoving) {
+                      _setResolvingSearchText();
+                    } else if (state.formattedAddress != null &&
+                        _searchController.text != state.formattedAddress) {
+                      _searchController.text = state.formattedAddress!;
+                    }
+
+                    if (state.latitude != null &&
+                        state.longitude != null &&
+                        _mapReady &&
+                        !_isDraggingPin &&
+                        !_isCameraMoving) {
+                      final next = LatLng(state.latitude!, state.longitude!);
+                      const epsilon = 0.00008;
+                      final movedFar =
+                          (next.latitude - _pinPosition.latitude).abs() >
+                              epsilon ||
+                          (next.longitude - _pinPosition.longitude).abs() >
+                              epsilon;
+                      if (movedFar) {
+                        _animateTo(next);
+                      } else if (_useFixedPin) {
+                        _pinPosition = next;
+                      }
+                    }
+
+                    if (state.errorMessage != null) {
+                      AppSnackbar.show(
+                        context,
+                        text: state.errorMessage!,
+                        type: AppSnackbarType.error,
+                      );
+                      context.read<AddLocationCubit>().clearMessages();
+                    } else if (state.status == AddLocationStatus.success) {
+                      AppSnackbar.show(
+                        context,
+                        text: state.successMessage ?? 'تم بنجاح',
+                        type: AppSnackbarType.success,
+                      );
+                      _pop(true);
+                    }
+                  },
+                  builder: (context, state) {
+                    final media = MediaQuery.of(context);
+                    final keyboardInset = media.viewInsets.bottom;
+                    final searchBarHeight = media.padding.top + 56 + 16;
+                    final maxSheetHeight = (media.size.height -
+                            keyboardInset -
+                            searchBarHeight -
+                            8)
+                        .clamp(200.0, media.size.height);
+
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: AppBarSearchBack(
+                            controller: _searchController,
+                            hintText: 'ابحث عن عنوان...',
+                            onBackPressed: _onBackPressed,
+                            readOnly: _lockSearch,
+                            onSubmitted:
+                                _lockSearch ? null : cubit.submitSearch,
                           ),
                         ),
-                      ),
-                    ),
-                  ),
-                if (state.showSuggestions && state.suggestions.isNotEmpty)
-                  Positioned(
-                    top: 100,
-                    left: 16,
-                    right: 16,
-                    child: Material(
-                      elevation: 4,
-                      borderRadius: BorderRadius.circular(12),
-                      color: AppColors.white,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxHeight: 240),
-                        child: ListView.separated(
-                          shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          itemCount: state.suggestions.length,
-                          separatorBuilder: (_, _) => const Divider(height: 1),
-                          itemBuilder: (context, index) {
-                            final suggestion = state.suggestions[index];
-                            return ListTile(
-                              title: Text(
-                                suggestion.description,
-                                textAlign: TextAlign.right,
-                                style: AppTextStyles.arabicRegular14.copyWith(
-                                  color: AppColors.gray950,
+                        if (state.isResolvingLocation)
+                          const Positioned(
+                            top: 100,
+                            left: 0,
+                            right: 0,
+                            child: Center(
+                              child: Card(
+                                child: Padding(
+                                  padding: EdgeInsets.all(10),
+                                  child: SizedBox(
+                                    width: 22,
+                                    height: 22,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                    ),
+                                  ),
                                 ),
                               ),
+                            ),
+                          ),
+                        if (!_lockSearch &&
+                            state.showSuggestions &&
+                            state.suggestions.isNotEmpty)
+                          Positioned(
+                            top: 100,
+                            left: 16,
+                            right: 16,
+                            child: Material(
+                              elevation: 4,
+                              borderRadius: BorderRadius.circular(12),
+                              color: AppColors.white,
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxHeight: 240,
+                                ),
+                                child: ListView.separated(
+                                  shrinkWrap: true,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 8,
+                                  ),
+                                  itemCount: state.suggestions.length,
+                                  separatorBuilder: (_, _) =>
+                                      const Divider(height: 1),
+                                  itemBuilder: (context, index) {
+                                    final suggestion =
+                                        state.suggestions[index];
+                                    return ListTile(
+                                      title: Text(
+                                        suggestion.description,
+                                        textAlign: TextAlign.right,
+                                        style: AppTextStyles.arabicRegular14
+                                            .copyWith(
+                                          color: AppColors.gray950,
+                                        ),
+                                      ),
+                                      onTap: () {
+                                        _unfocus();
+                                        _searchController.text =
+                                            suggestion.description;
+                                        cubit.selectSuggestion(
+                                          placeId: suggestion.placeId,
+                                          description: suggestion.description,
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                          ),
+                        Positioned(
+                          right: 20,
+                          bottom: (widget.args.isOrderStop
+                                  ? (_sheetExpanded ? 420 : 220)
+                                  : 280) +
+                              keyboardInset,
+                          child: keyboardInset > 0
+                              ? const SizedBox.shrink()
+                              : _MyLocationButton(onPressed: _goToMyLocation),
+                        ),
+                        if (_sheetExpanded && widget.args.isOrderStop)
+                          Positioned.fill(
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () {
                                 _unfocus();
-                                _searchController.text = suggestion.description;
-                                cubit.selectSuggestion(
-                                  placeId: suggestion.placeId,
-                                  description: suggestion.description,
-                                );
+                                setState(() => _sheetExpanded = false);
                               },
-                            );
-                          },
+                              child: const ColoredBox(color: Color(0x73000000)),
+                            ),
+                          ),
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: keyboardInset,
+                          child: MediaQuery.removeViewInsets(
+                            context: context,
+                            removeBottom: true,
+                            child: AddressDetailsSheet(
+                              maxHeight: maxSheetHeight,
+                              nameController: _nameController,
+                              floorController: _floorController,
+                              phoneController: _phoneController,
+                              contactNameController: _contactNameController,
+                              showStopContactFields: widget.args.isOrderStop,
+                              isDefault: state.isDefault,
+                              saveAddress: _saveAddress,
+                              isExpanded: _sheetExpanded,
+                              onExpandedChanged: (value) {
+                                setState(() => _sheetExpanded = value);
+                              },
+                              onDefaultChanged: (value) {
+                                cubit.setDefault(value);
+                                if (widget.args.isOrderStop &&
+                                    value &&
+                                    !_saveAddress) {
+                                  setState(() => _saveAddress = true);
+                                }
+                              },
+                              onSaveAddressChanged: (value) {
+                                setState(() => _saveAddress = value);
+                              },
+                              isSubmitting: state.isSubmitting,
+                              onSubmitPressed: state.isSubmitting
+                                  ? null
+                                  : _onConfirmPressed,
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  right: 20,
-                  bottom: (widget.args.isOrderStop
-                          ? (_sheetExpanded ? 420 : 220)
-                          : 280) +
-                      keyboardInset,
-                  child: keyboardInset > 0
-                      ? const SizedBox.shrink()
-                      : _MyLocationButton(onPressed: _goToMyLocation),
+                      ],
+                    );
+                  },
                 ),
-                if (_sheetExpanded && widget.args.isOrderStop)
-                  Positioned.fill(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        _unfocus();
-                        setState(() => _sheetExpanded = false);
-                      },
-                      child: const ColoredBox(color: Color(0x73000000)),
-                    ),
-                  ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: keyboardInset,
-                  child: MediaQuery.removeViewInsets(
-                    context: context,
-                    removeBottom: true,
-                    child: AddressDetailsSheet(
-                      maxHeight: maxSheetHeight,
-                      nameController: _nameController,
-                    floorController: _floorController,
-                    phoneController: _phoneController,
-                    contactNameController: _contactNameController,
-                    showStopContactFields: widget.args.isOrderStop,
-                    isDefault: state.isDefault,
-                    saveAddress: _saveAddress,
-                    isExpanded: _sheetExpanded,
-                    onExpandedChanged: (value) {
-                      setState(() => _sheetExpanded = value);
-                    },
-                    onDefaultChanged: (value) {
-                      cubit.setDefault(value);
-                      if (widget.args.isOrderStop && value && !_saveAddress) {
-                        setState(() => _saveAddress = true);
-                      }
-                    },
-                    onSaveAddressChanged: (value) {
-                      setState(() => _saveAddress = value);
-                    },
-                    isSubmitting: state.isSubmitting,
-                    onSubmitPressed: state.isSubmitting
-                        ? null
-                        : _onConfirmPressed,
-                    ),
-                  ),
-                ),
-              ],
-            );
-                },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

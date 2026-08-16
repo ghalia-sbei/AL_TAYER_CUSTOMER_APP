@@ -10,6 +10,13 @@ class NotificationsState {
     this.notifications = const [],
     this.promotions = const [],
     this.unreadCount = 0,
+    this.notificationsPage = 1,
+    this.promotionsPage = 1,
+    this.notificationsHasMore = true,
+    this.promotionsHasMore = true,
+    this.promotionsTotal = 0,
+    this.isLoadingMoreNotifications = false,
+    this.isLoadingMorePromotions = false,
     this.errorMessage,
   });
 
@@ -17,6 +24,13 @@ class NotificationsState {
   final List<NotificationItemModel> notifications;
   final List<NotificationItemModel> promotions;
   final int unreadCount;
+  final int notificationsPage;
+  final int promotionsPage;
+  final bool notificationsHasMore;
+  final bool promotionsHasMore;
+  final int promotionsTotal;
+  final bool isLoadingMoreNotifications;
+  final bool isLoadingMorePromotions;
   final String? errorMessage;
 
   bool get isLoading => status == NotificationsStatus.loading;
@@ -26,6 +40,13 @@ class NotificationsState {
     List<NotificationItemModel>? notifications,
     List<NotificationItemModel>? promotions,
     int? unreadCount,
+    int? notificationsPage,
+    int? promotionsPage,
+    bool? notificationsHasMore,
+    bool? promotionsHasMore,
+    int? promotionsTotal,
+    bool? isLoadingMoreNotifications,
+    bool? isLoadingMorePromotions,
     String? errorMessage,
     bool clearError = false,
   }) {
@@ -34,6 +55,16 @@ class NotificationsState {
       notifications: notifications ?? this.notifications,
       promotions: promotions ?? this.promotions,
       unreadCount: unreadCount ?? this.unreadCount,
+      notificationsPage: notificationsPage ?? this.notificationsPage,
+      promotionsPage: promotionsPage ?? this.promotionsPage,
+      notificationsHasMore:
+          notificationsHasMore ?? this.notificationsHasMore,
+      promotionsHasMore: promotionsHasMore ?? this.promotionsHasMore,
+      promotionsTotal: promotionsTotal ?? this.promotionsTotal,
+      isLoadingMoreNotifications:
+          isLoadingMoreNotifications ?? this.isLoadingMoreNotifications,
+      isLoadingMorePromotions:
+          isLoadingMorePromotions ?? this.isLoadingMorePromotions,
       errorMessage: clearError ? null : errorMessage ?? this.errorMessage,
     );
   }
@@ -44,17 +75,27 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
   final NotificationsRepository _repository;
 
+  static const _perPage = 20;
+
   Future<void> load() async {
-    emit(state.copyWith(status: NotificationsStatus.loading, clearError: true));
+    emit(
+      state.copyWith(
+        status: NotificationsStatus.loading,
+        clearError: true,
+        isLoadingMoreNotifications: false,
+        isLoadingMorePromotions: false,
+      ),
+    );
 
     final unreadResult = await _repository.getUnreadCount();
+    // Unfiltered list = normal + system (backend contract for users).
     final notificationsResult = await _repository.listNotifications(
       page: 1,
-      perPage: 20,
+      perPage: _perPage,
     );
     final promotionsResult = await _repository.listNotifications(
       page: 1,
-      perPage: 20,
+      perPage: _perPage,
       type: 'promotion',
     );
 
@@ -62,6 +103,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     var unread = state.unreadCount;
     var notifications = state.notifications;
     var promotions = state.promotions;
+    var notificationsPage = state.notificationsPage;
+    var promotionsPage = state.promotionsPage;
+    var notificationsHasMore = state.notificationsHasMore;
+    var promotionsHasMore = state.promotionsHasMore;
+    var promotionsTotal = state.promotionsTotal;
 
     unreadResult.fold(
       (failure) => failureMessage ??= failure.message,
@@ -70,12 +116,21 @@ class NotificationsCubit extends Cubit<NotificationsState> {
 
     notificationsResult.fold(
       (failure) => failureMessage ??= failure.message,
-      (data) => notifications = data.items,
+      (data) {
+        notifications = _onlyNormalAndSystem(data.items);
+        notificationsPage = data.currentPage;
+        notificationsHasMore = data.hasMore;
+      },
     );
 
     promotionsResult.fold(
       (failure) => failureMessage ??= failure.message,
-      (data) => promotions = data.items,
+      (data) {
+        promotions = data.items.where((item) => item.isPromotion).toList();
+        promotionsPage = data.currentPage;
+        promotionsHasMore = data.hasMore;
+        promotionsTotal = data.total;
+      },
     );
 
     if (failureMessage != null) {
@@ -85,6 +140,11 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           unreadCount: unread,
           notifications: notifications,
           promotions: promotions,
+          notificationsPage: notificationsPage,
+          promotionsPage: promotionsPage,
+          notificationsHasMore: notificationsHasMore,
+          promotionsHasMore: promotionsHasMore,
+          promotionsTotal: promotionsTotal,
           errorMessage: failureMessage,
         ),
       );
@@ -97,12 +157,183 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         unreadCount: unread,
         notifications: notifications,
         promotions: promotions,
+        notificationsPage: notificationsPage,
+        promotionsPage: promotionsPage,
+        notificationsHasMore: notificationsHasMore,
+        promotionsHasMore: promotionsHasMore,
+        promotionsTotal: promotionsTotal,
         clearError: true,
       ),
     );
   }
 
+  Future<void> loadMoreNotifications() async {
+    if (state.isLoading ||
+        state.isLoadingMoreNotifications ||
+        !state.notificationsHasMore) {
+      return;
+    }
+
+    emit(state.copyWith(isLoadingMoreNotifications: true, clearError: true));
+
+    final result = await _repository.listNotifications(
+      page: state.notificationsPage + 1,
+      perPage: _perPage,
+    );
+
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isLoadingMoreNotifications: false,
+          errorMessage: failure.message,
+        ),
+      ),
+      (page) {
+        if (isClosed) return;
+        emit(
+          state.copyWith(
+            isLoadingMoreNotifications: false,
+            notifications: [
+              ...state.notifications,
+              ..._onlyNormalAndSystem(page.items),
+            ],
+            notificationsPage: page.currentPage,
+            notificationsHasMore: page.hasMore,
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> loadMorePromotions() async {
+    if (state.isLoading ||
+        state.isLoadingMorePromotions ||
+        !state.promotionsHasMore) {
+      return;
+    }
+
+    emit(state.copyWith(isLoadingMorePromotions: true, clearError: true));
+
+    final result = await _repository.listNotifications(
+      page: state.promotionsPage + 1,
+      perPage: _perPage,
+      type: 'promotion',
+    );
+
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          isLoadingMorePromotions: false,
+          errorMessage: failure.message,
+        ),
+      ),
+      (page) {
+        if (isClosed) return;
+        emit(
+          state.copyWith(
+            isLoadingMorePromotions: false,
+            promotions: [
+              ...state.promotions,
+              ...page.items.where((item) => item.isPromotion),
+            ],
+            promotionsPage: page.currentPage,
+            promotionsHasMore: page.hasMore,
+            promotionsTotal: page.total,
+          ),
+        );
+      },
+    );
+  }
+
   void clearError() {
     emit(state.copyWith(clearError: true));
+  }
+
+  Future<void> refreshUnreadCount() async {
+    final result = await _repository.getUnreadCount();
+    result.fold(
+      (_) {},
+      (data) {
+        if (isClosed) return;
+        emit(state.copyWith(unreadCount: data.unread));
+      },
+    );
+  }
+
+  void reset() {
+    emit(const NotificationsState());
+  }
+
+  Future<void> markAsRead(int notificationId) async {
+    final existing = _findById(notificationId);
+    if (existing == null || existing.isRead) return;
+
+    _replaceItem(
+      existing.copyWith(
+        isRead: true,
+        readAt: DateTime.now().toIso8601String(),
+      ),
+      unreadDelta: -1,
+    );
+
+    final result = await _repository.markAsRead(notificationId);
+    result.fold(
+      (failure) {
+        if (isClosed) return;
+        _replaceItem(existing, unreadDelta: 1);
+        emit(state.copyWith(errorMessage: failure.message));
+      },
+      (updated) {
+        if (isClosed) return;
+        _replaceItem(updated);
+      },
+    );
+
+    final unreadResult = await _repository.getUnreadCount();
+    unreadResult.fold(
+      (_) {},
+      (data) {
+        if (isClosed) return;
+        emit(state.copyWith(unreadCount: data.unread));
+      },
+    );
+  }
+
+  List<NotificationItemModel> _onlyNormalAndSystem(
+    List<NotificationItemModel> items,
+  ) {
+    return items.where((item) => item.isNormalOrSystem).toList();
+  }
+
+  NotificationItemModel? _findById(int id) {
+    for (final item in state.notifications) {
+      if (item.id == id) return item;
+    }
+    for (final item in state.promotions) {
+      if (item.id == id) return item;
+    }
+    return null;
+  }
+
+  void _replaceItem(NotificationItemModel updated, {int unreadDelta = 0}) {
+    final notifications = [
+      for (final item in state.notifications)
+        if (item.id == updated.id) updated else item,
+    ];
+    final promotions = [
+      for (final item in state.promotions)
+        if (item.id == updated.id) updated else item,
+    ];
+
+    var unreadCount = state.unreadCount + unreadDelta;
+    if (unreadCount < 0) unreadCount = 0;
+
+    emit(
+      state.copyWith(
+        notifications: notifications,
+        promotions: promotions,
+        unreadCount: unreadCount,
+      ),
+    );
   }
 }

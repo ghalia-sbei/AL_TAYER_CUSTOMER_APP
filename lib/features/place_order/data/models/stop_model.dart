@@ -48,22 +48,14 @@ class OrderStopModel {
   }
 
   /// Payload for POST /v1/customer/pricing/estimate.
-  Map<String, dynamic> toEstimateJson({required int sequenceNumber}) {
-    final map = <String, dynamic>{
-      'sequence_number': sequenceNumber,
-      'stop_type': stopType,
-    };
+  Map<String, dynamic> toEstimateJson() {
+    final map = <String, dynamic>{'stop_type': stopType};
     if (savedAddressId != null) {
       map['saved_address_id'] = savedAddressId;
+    } else {
+      if (latitude != null) map['latitude'] = latitude;
+      if (longitude != null) map['longitude'] = longitude;
     }
-    if (latitude != null) map['latitude'] = latitude;
-    if (longitude != null) map['longitude'] = longitude;
-    if (formattedAddress != null) {
-      map['formatted_address'] = formattedAddress;
-    }
-    if (contactName != null) map['contact_name'] = contactName;
-    if (contactPhone != null) map['contact_phone'] = contactPhone;
-    map['additional_details'] = additionalDetails;
     return map;
   }
 

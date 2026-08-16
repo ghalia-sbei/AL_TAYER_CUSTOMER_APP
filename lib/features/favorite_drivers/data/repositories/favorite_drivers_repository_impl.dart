@@ -2,9 +2,11 @@ import 'package:al_tayer_customer_app/core/errors/failure.dart';
 import 'package:al_tayer_customer_app/core/network/api_error_parser.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/datasources/favorite_drivers_remote_data_source.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/requests/add_favorite_driver_by_phone_request_model.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/requests/rate_driver_request_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/driver_details_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/driver_rating_item_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/favorite_driver_model.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/rating_tag_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/repositories/favorite_drivers_repository.dart';
 import 'package:dartz/dartz.dart';
 import 'package:dio/dio.dart';
@@ -42,6 +44,19 @@ class FavoriteDriversRepositoryImpl implements FavoriteDriversRepository {
     int driverId,
   ) {
     return _run(() => _remoteDataSource.getDriverRatings(driverId));
+  }
+
+  @override
+  Future<Either<Failure, List<RatingTagModel>>> getRatingTags() {
+    return _run(() => _remoteDataSource.getRatingTags());
+  }
+
+  @override
+  Future<Either<Failure, String>> rateDriver(
+    int driverId,
+    RateDriverRequestModel request,
+  ) {
+    return _run(() => _remoteDataSource.rateDriver(driverId, request));
   }
 
   Future<Either<Failure, T>> _run<T>(Future<T> Function() request) async {

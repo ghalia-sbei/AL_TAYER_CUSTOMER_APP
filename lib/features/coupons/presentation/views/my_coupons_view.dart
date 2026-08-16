@@ -17,10 +17,7 @@ import 'package:go_router/go_router.dart';
 enum CouponsViewMode { myCoupons, addCoupon }
 
 class MyCouponsView extends StatefulWidget {
-  const MyCouponsView({
-    super.key,
-    this.mode = CouponsViewMode.myCoupons,
-  });
+  const MyCouponsView({super.key, this.mode = CouponsViewMode.myCoupons});
 
   final CouponsViewMode mode;
 
@@ -45,7 +42,11 @@ class _MyCouponsViewState extends State<MyCouponsView> {
     super.dispose();
   }
 
-  void _onApplyPressed(String code) {
+  void _onVerifyPressed(String code) {
+    context.read<MyCouponsCubit>().redeemCoupon(code);
+  }
+
+  void _onCardApplyPressed(String code) {
     if (_isAddCouponMode) {
       context.pop(code);
       return;
@@ -102,125 +103,122 @@ class _MyCouponsViewState extends State<MyCouponsView> {
         },
         builder: (context, state) {
           final showPromoInput = _isAddCouponMode || !state.isExpiredTab;
-          final coupons = _isAddCouponMode ? state.active : state.currentCoupons;
+          final coupons = _isAddCouponMode
+              ? state.active
+              : state.currentCoupons;
           final isEmpty = coupons.isEmpty;
 
           return Scaffold(
             backgroundColor: AppColors.gray100,
             appBar: _buildAppBar(state),
             body: SafeArea(
-              child: state.isLoading && state.active.isEmpty && state.expired.isEmpty
+              child:
+                  state.isLoading &&
+                      state.active.isEmpty &&
+                      state.expired.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : state.status == MyCouponsStatus.failure &&
-                          state.active.isEmpty &&
-                          state.expired.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  state.errorMessage ?? 'تعذر تحميل الكوبونات',
-                                  textAlign: TextAlign.center,
-                                  style: AppTextStyles.arabicRegular14.copyWith(
-                                    color: AppColors.gray700,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                AppButton(
-                                  text: 'إعادة المحاولة',
-                                  type: AppButtonType.primary,
-                                  size: AppButtonSize.large,
-                                  isExpanded: false,
-                                  onPressed: () =>
-                                      context.read<MyCouponsCubit>().load(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        )
-                      : Stack(
+                        state.active.isEmpty &&
+                        state.expired.isEmpty
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                if (showPromoInput) ...[
-                                  Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      24,
-                                      24,
-                                      24,
-                                      24,
-                                    ),
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.center,
-                                      children: [
-                                        Expanded(
-                                          child: AppTextField(
-                                            controller: _promoController,
-                                            showLabel: false,
-                                            showSupportingText: false,
-                                            hintText: 'أدخل الرمز الترويجي',
-                                            width: double.infinity,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        AppButton(
-                                          text: 'تطبيق',
-                                          type: AppButtonType.primary,
-                                          size: AppButtonSize.large,
-                                          buttonHeight: 40,
-                                          backgroundColor: AppColors.accent500,
-                                          pressedBackgroundColor:
-                                              AppColors.accent600,
-                                          textStyle: AppTextStyles.arabicBold18,
-                                          onPressed: state.isRedeeming
-                                              ? null
-                                              : () {
-                                                  final code = _promoController
-                                                      .text
-                                                      .trim();
-                                                  if (code.isEmpty) {
-                                                    AppSnackbar.show(
-                                                      context,
-                                                      text:
-                                                          'أدخل رمز الكوبون أولاً.',
-                                                      type: AppSnackbarType
-                                                          .warning,
-                                                    );
-                                                    return;
-                                                  }
-                                                  _onApplyPressed(code);
-                                                },
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                ],
-                                Expanded(
-                                  child: isEmpty
-                                      ? _buildEmptyState(state)
-                                      : _buildCouponsList(
-                                          coupons,
-                                          topPadding: showPromoInput ? 0 : 24,
-                                        ),
-                                ),
-                              ],
-                            ),
-                            if (state.isRedeeming)
-                              const Positioned.fill(
-                                child: ColoredBox(
-                                  color: Color(0x33000000),
-                                  child: Center(
-                                    child: CircularProgressIndicator(),
-                                  ),
-                                ),
+                            Text(
+                              state.errorMessage ?? 'تعذر تحميل الكوبونات',
+                              textAlign: TextAlign.center,
+                              style: AppTextStyles.arabicRegular14.copyWith(
+                                color: AppColors.gray700,
                               ),
+                            ),
+                            const SizedBox(height: 12),
+                            AppButton(
+                              text: 'إعادة المحاولة',
+                              type: AppButtonType.primary,
+                              size: AppButtonSize.large,
+                              isExpanded: false,
+                              onPressed: () =>
+                                  context.read<MyCouponsCubit>().load(),
+                            ),
                           ],
                         ),
+                      ),
+                    )
+                  : Stack(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (showPromoInput) ...[
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  24,
+                                  24,
+                                  24,
+                                  24,
+                                ),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    Expanded(
+                                      child: AppTextField(
+                                        controller: _promoController,
+                                        showLabel: false,
+                                        showSupportingText: false,
+                                        hintText: 'أدخل الرمز الترويجي',
+                                        width: double.infinity,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    AppButton(
+                                      text: 'تحقق',
+                                      type: AppButtonType.secondary,
+                                      size: AppButtonSize.large,
+                                      buttonHeight: 40,
+                                      textStyle: AppTextStyles.arabicBold18,
+                                      onPressed: state.isRedeeming
+                                          ? null
+                                          : () {
+                                              final code = _promoController.text
+                                                  .trim();
+                                              if (code.isEmpty) {
+                                                AppSnackbar.show(
+                                                  context,
+                                                  text:
+                                                      'أدخل رمز الكوبون أولاً.',
+                                                  type: AppSnackbarType.warning,
+                                                );
+                                                return;
+                                              }
+                                              _onVerifyPressed(code);
+                                            },
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                            ],
+                            Expanded(
+                              child: isEmpty
+                                  ? _buildEmptyState(state)
+                                  : _buildCouponsList(
+                                      coupons,
+                                      topPadding: showPromoInput ? 0 : 24,
+                                    ),
+                            ),
+                          ],
+                        ),
+                        if (state.isRedeeming)
+                          const Positioned.fill(
+                            child: ColoredBox(
+                              color: Color(0x33000000),
+                              child: Center(child: CircularProgressIndicator()),
+                            ),
+                          ),
+                      ],
+                    ),
             ),
           );
         },
@@ -254,10 +252,7 @@ class _MyCouponsViewState extends State<MyCouponsView> {
     );
   }
 
-  Widget _buildCouponsList(
-    List<CouponModel> coupons, {
-    double topPadding = 0,
-  }) {
+  Widget _buildCouponsList(List<CouponModel> coupons, {double topPadding = 0}) {
     return ListView.separated(
       clipBehavior: Clip.none,
       padding: EdgeInsets.fromLTRB(24, topPadding, 24, 24),
@@ -273,7 +268,7 @@ class _MyCouponsViewState extends State<MyCouponsView> {
           expiryDateLabel: coupon.expiryDateLabel,
           isExpired: coupon.isExpired,
           showButton: _isAddCouponMode,
-          onApplyPressed: () => _onApplyPressed(coupon.code),
+          onApplyPressed: () => _onCardApplyPressed(coupon.code),
         );
       },
     );

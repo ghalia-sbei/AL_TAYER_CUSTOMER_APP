@@ -29,10 +29,7 @@ class TimeSheet extends StatefulWidget {
     return showModalBottomSheet<TimeSheetResult>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: AppColors.gray100,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
-      ),
+      backgroundColor: AppColors.transparent,
       builder: (_) => const TimeSheet(),
     );
   }
@@ -139,8 +136,18 @@ class _TimeSheetState extends State<TimeSheet> {
     }
 
     final scheduledAt = _buildScheduledDateTime();
-    if (scheduledAt.isBefore(DateTime.now())) {
-      _showSheetSnackbar('لا يمكنك جدولة طلب في وقت سابق');
+    final now = DateTime.now();
+    final minAllowed = now.add(const Duration(minutes: 30));
+    final maxAllowed = now.add(const Duration(days: 30));
+
+    if (scheduledAt.isBefore(minAllowed)) {
+      _showSheetSnackbar(
+        'يجب جدولة الطلب قبل 30 دقيقة على الأقل من الوقت الحالي',
+      );
+      return;
+    }
+    if (scheduledAt.isAfter(maxAllowed)) {
+      _showSheetSnackbar('لا يمكن جدولة الطلب لأكثر من 30 يوماً مقدماً');
       return;
     }
 
@@ -149,85 +156,13 @@ class _TimeSheetState extends State<TimeSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Directionality(
-      textDirection: TextDirection.rtl,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'وقت التعبئة',
-                style: AppTextStyles.arabicBold22.copyWith(
-                  color: AppColors.gray950,
-                ),
-              ),
-              const SizedBox(height: 16),
-              _ModeToggle(
-                mode: _mode,
-                onChanged: (mode) => setState(() => _mode = mode),
-              ),
-              if (_mode == TimeSheetMode.scheduled) ...[
-                const SizedBox(height: 20),
-                SizedBox(
-                  height: 104,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _dates.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final date = _dates[index];
-                      final isSelected =
-                          date.year == _selectedDate.year &&
-                          date.month == _selectedDate.month &&
-                          date.day == _selectedDate.day;
-                      return _DateCard(
-                        month: _arabicMonths[date.month - 1],
-                        day: date.day.toString(),
-                        weekday: _arabicWeekdays[date.weekday - 1],
-                        isSelected: isSelected,
-                        onTap: () => setState(() => _selectedDate = date),
-                      );
-                    },
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _TimePickerRow(
-                  hourController: _hourController,
-                  minuteController: _minuteController,
-                  hour: _hour,
-                  minute: _minute,
-                  isAm: _isAm,
-                  onHourChanged: (value) => setState(() => _hour = value),
-                  onMinuteChanged: (value) => setState(() => _minute = value),
-                  onAmPmChanged: (isAm) => setState(() => _isAm = isAm),
-                ),
-              ],
-              const SizedBox(height: 24),
-              AppButton(
-                text: 'تأكيد',
-                type: AppButtonType.primary,
-                size: AppButtonSize.large,
-                isExpanded: true,
-                textStyle: AppTextStyles.arabicBold18,
-                onPressed: _confirm,
-              ),
-            ],
-          ),
-        ),
-      ),
-        ),
         if (_snackbarText != null)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 16,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Material(
               color: AppColors.transparent,
               child: AppSnackbar(
@@ -240,6 +175,83 @@ class _TimeSheetState extends State<TimeSheet> {
               ),
             ),
           ),
+        Material(
+          color: AppColors.gray100,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+          clipBehavior: Clip.antiAlias,
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'وقت التعبئة',
+                      style: AppTextStyles.arabicBold22.copyWith(
+                        color: AppColors.gray950,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _ModeToggle(
+                      mode: _mode,
+                      onChanged: (mode) => setState(() => _mode = mode),
+                    ),
+                    if (_mode == TimeSheetMode.scheduled) ...[
+                      const SizedBox(height: 20),
+                      SizedBox(
+                        height: 104,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _dates.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final date = _dates[index];
+                            final isSelected =
+                                date.year == _selectedDate.year &&
+                                date.month == _selectedDate.month &&
+                                date.day == _selectedDate.day;
+                            return _DateCard(
+                              month: _arabicMonths[date.month - 1],
+                              day: date.day.toString(),
+                              weekday: _arabicWeekdays[date.weekday - 1],
+                              isSelected: isSelected,
+                              onTap: () => setState(() => _selectedDate = date),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _TimePickerRow(
+                        hourController: _hourController,
+                        minuteController: _minuteController,
+                        hour: _hour,
+                        minute: _minute,
+                        isAm: _isAm,
+                        onHourChanged: (value) => setState(() => _hour = value),
+                        onMinuteChanged: (value) =>
+                            setState(() => _minute = value),
+                        onAmPmChanged: (isAm) => setState(() => _isAm = isAm),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    AppButton(
+                      text: 'تأكيد',
+                      type: AppButtonType.primary,
+                      size: AppButtonSize.large,
+                      isExpanded: true,
+                      textStyle: AppTextStyles.arabicBold18,
+                      onPressed: _confirm,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }

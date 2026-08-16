@@ -1,48 +1,67 @@
+import 'package:al_tayer_customer_app/app/di/service_locator.dart';
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
-import 'package:al_tayer_customer_app/core/widgets/app_checkbox.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_radio_button.dart';
+import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/custom_dialog.dart';
+import 'package:al_tayer_customer_app/features/orders/data/models/cancellation_reason_model.dart';
+import 'package:al_tayer_customer_app/features/orders/data/repositories/orders_repository.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/widgets/add_tip_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 enum _CancelWhyOption { noLongerNeed, changeDetails }
 
-enum _CancelChangeOption {
-  points,
-  driverNotes,
-  additionalServices,
-  itemDetails,
-  other,
-}
-
-enum _CancelReasonOption {
-  foundOtherService,
-  waitedTooLong,
-  noLongerNeedDelivery,
-  orderedByMistake,
-  couldNotFindDriver,
-}
-
 class CancelOrderDialogs {
   CancelOrderDialogs._();
 
   static Future<void> show(
     BuildContext context, {
-    VoidCallback? onCanceled,
+    ValueChanged<int>? onCanceled,
     bool offerUpgrade = false,
-  }) {
+    int? orderId,
+    int? orderTotal,
+  }) async {
+    final reasonsResult =
+        await getIt<OrdersRepository>().getCancellationReasons();
+    if (!context.mounted) return;
+
+    final reasons = reasonsResult.fold<CancellationReasonsGroupedModel?>(
+      (failure) {
+        AppSnackbar.show(
+          context,
+          text: failure.message,
+          type: AppSnackbarType.error,
+        );
+        return null;
+      },
+      (data) => data,
+    );
+    if (reasons == null || !context.mounted) return;
+
     if (offerUpgrade) {
-      return _showUpgradeChance(context, onCanceled: onCanceled);
+      return _showUpgradeChance(
+        context,
+        reasons: reasons,
+        onCanceled: onCanceled,
+        orderId: orderId,
+        orderTotal: orderTotal,
+      );
     }
-    return _showConfirm(context, onCanceled: onCanceled);
+    return _showConfirm(
+      context,
+      reasons: reasons,
+      onCanceled: onCanceled,
+    );
   }
 
   static Future<void> _showUpgradeChance(
     BuildContext context, {
-    VoidCallback? onCanceled,
+    required CancellationReasonsGroupedModel reasons,
+    ValueChanged<int>? onCanceled,
+    int? orderId,
+    int? orderTotal,
   }) {
     return CustomDialog.show(
       context: context,
@@ -55,40 +74,77 @@ class CancelOrderDialogs {
       secondaryBorderColor: AppColors.error500,
       onPrimaryPressed: () => AddTipDialog.show(
         context,
-        onBack: () => _showUpgradeChance(context, onCanceled: onCanceled),
-        onConfirmed: (_) {
-          // Tip API will be wired later.
+        orderTotal: orderTotal ?? AddTipDialog.orderBaseTotal,
+        onBack: () => _showUpgradeChance(
+          context,
+          reasons: reasons,
+          onCanceled: onCanceled,
+          orderId: orderId,
+          orderTotal: orderTotal,
+        ),
+        onConfirmed: (amount) async {
+          if (orderId == null) return;
+          final result = await getIt<OrdersRepository>().addTip(
+            orderId,
+            amount: amount,
+          );
+          if (!context.mounted) return;
+          result.fold(
+            (failure) => AppSnackbar.show(
+              context,
+              text: failure.message,
+              type: AppSnackbarType.error,
+            ),
+            (message) => AppSnackbar.show(
+              context,
+              text: message,
+              type: AppSnackbarType.success,
+            ),
+          );
         },
       ),
       onSecondaryPressed: () => _showWhyCancel(
         context,
+        reasons: reasons,
         onCanceled: onCanceled,
-        onBack: () => _showUpgradeChance(context, onCanceled: onCanceled),
+        onBack: () => _showUpgradeChance(
+          context,
+          reasons: reasons,
+          onCanceled: onCanceled,
+          orderId: orderId,
+          orderTotal: orderTotal,
+        ),
       ),
     );
   }
 
   static Future<void> _showConfirm(
     BuildContext context, {
-    VoidCallback? onCanceled,
+    required CancellationReasonsGroupedModel reasons,
+    ValueChanged<int>? onCanceled,
   }) {
     return CustomDialog.show(
       context: context,
       title: 'بدّك تلغي الطلب؟',
       subtitle:
-          'طلبك لسا قيد المراجعة وما بلشنا بتنفيذه. إذا كنت متأكد، فيك تلغيه بكل سهولة.',
+          'طلبك لسا قيد البحث عن سائق. إذا كنت متأكد، فيك تلغيه بكل سهولة.',
       textAlign: TextAlign.right,
       primaryButtonText: 'متابعة الطلب',
       secondaryButtonText: 'متابعة الإلغاء',
       secondaryForegroundColor: AppColors.error500,
       secondaryBorderColor: AppColors.error500,
-      onSecondaryPressed: () => _showWhyCancel(context, onCanceled: onCanceled),
+      onSecondaryPressed: () => _showWhyCancel(
+        context,
+        reasons: reasons,
+        onCanceled: onCanceled,
+      ),
     );
   }
 
   static Future<void> _showWhyCancel(
     BuildContext context, {
-    VoidCallback? onCanceled,
+    required CancellationReasonsGroupedModel reasons,
+    ValueChanged<int>? onCanceled,
     VoidCallback? onBack,
   }) {
     return showDialog<void>(
@@ -97,47 +153,46 @@ class CancelOrderDialogs {
       builder: (_) => _WhyCancelDialog(
         parentContext: context,
         onCanceled: onCanceled,
-        onBack: onBack ?? () => _showConfirm(context, onCanceled: onCanceled),
+        onBack: onBack ??
+            () => _showConfirm(
+                  context,
+                  reasons: reasons,
+                  onCanceled: onCanceled,
+                ),
         onContinue: (option) {
-          switch (option) {
-            case _CancelWhyOption.noLongerNeed:
-              _showReason(context, onCanceled: onCanceled);
-            case _CancelWhyOption.changeDetails:
-              _showWhatToChange(context, onCanceled: onCanceled);
-          }
+          final list = option == _CancelWhyOption.noLongerNeed
+              ? reasons.noLongerNeedService
+              : reasons.modifyOrder;
+          _showReason(
+            context,
+            reasons: list,
+            grouped: reasons,
+            onCanceled: onCanceled,
+          );
         },
-      ),
-    );
-  }
-
-  static Future<void> _showWhatToChange(
-    BuildContext context, {
-    VoidCallback? onCanceled,
-  }) {
-    return showDialog<void>(
-      context: context,
-      barrierDismissible: true,
-      builder: (_) => _WhatToChangeDialog(
-        parentContext: context,
-        onCanceled: onCanceled,
-        onBack: () => _showWhyCancel(context, onCanceled: onCanceled),
-        onConfirm: (_) => onCanceled?.call(),
       ),
     );
   }
 
   static Future<void> _showReason(
     BuildContext context, {
-    VoidCallback? onCanceled,
+    required List<CancellationReasonModel> reasons,
+    required CancellationReasonsGroupedModel grouped,
+    ValueChanged<int>? onCanceled,
   }) {
     return showDialog<void>(
       context: context,
       barrierDismissible: true,
       builder: (_) => _CancelReasonDialog(
         parentContext: context,
+        reasons: reasons,
         onCanceled: onCanceled,
-        onBack: () => _showWhyCancel(context, onCanceled: onCanceled),
-        onConfirm: (_) => onCanceled?.call(),
+        onBack: () => _showWhyCancel(
+          context,
+          reasons: grouped,
+          onCanceled: onCanceled,
+        ),
+        onConfirm: (reasonId) => onCanceled?.call(reasonId),
       ),
     );
   }
@@ -152,7 +207,7 @@ class _WhyCancelDialog extends StatefulWidget {
   });
 
   final BuildContext parentContext;
-  final VoidCallback? onCanceled;
+  final ValueChanged<int>? onCanceled;
   final VoidCallback onBack;
   final ValueChanged<_CancelWhyOption> onContinue;
 
@@ -190,86 +245,8 @@ class _WhyCancelDialogState extends State<_WhyCancelDialog> {
       secondaryButtonText: 'عودة',
       onPrimaryPressed: () {
         final selected = _selected;
-        if (selected == null) {
-          CancelOrderDialogs._showWhyCancel(
-            widget.parentContext,
-            onCanceled: widget.onCanceled,
-          );
-          return;
-        }
+        if (selected == null) return;
         widget.onContinue(selected);
-      },
-      onSecondaryPressed: widget.onBack,
-    );
-  }
-}
-
-class _WhatToChangeDialog extends StatefulWidget {
-  const _WhatToChangeDialog({
-    required this.parentContext,
-    required this.onBack,
-    required this.onConfirm,
-    this.onCanceled,
-  });
-
-  final BuildContext parentContext;
-  final VoidCallback? onCanceled;
-  final VoidCallback onBack;
-  final ValueChanged<Set<_CancelChangeOption>> onConfirm;
-
-  @override
-  State<_WhatToChangeDialog> createState() => _WhatToChangeDialogState();
-}
-
-class _WhatToChangeDialogState extends State<_WhatToChangeDialog> {
-  final _selected = <_CancelChangeOption>{};
-
-  static const _options = [
-    (_CancelChangeOption.points, 'نقاط التعبئة أو التوقف'),
-    (_CancelChangeOption.driverNotes, 'ملاحظات السائق'),
-    (_CancelChangeOption.additionalServices, 'الخدمات الإضافية'),
-    (_CancelChangeOption.itemDetails, 'تفاصيل العناصر'),
-    (_CancelChangeOption.other, 'أخرى'),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return CustomDialog(
-      title: 'شو بدك تغيّر؟',
-      subtitle: 'فيك تختار أكثر من خيار',
-      textAlign: TextAlign.right,
-      contentSpacing: 16,
-      content: Column(
-        children: [
-          for (var i = 0; i < _options.length; i++) ...[
-            if (i > 0) const SizedBox(height: 8),
-            _CheckboxOptionTile(
-              label: _options[i].$2,
-              value: _selected.contains(_options[i].$1),
-              onChanged: (checked) {
-                setState(() {
-                  if (checked) {
-                    _selected.add(_options[i].$1);
-                  } else {
-                    _selected.remove(_options[i].$1);
-                  }
-                });
-              },
-            ),
-          ],
-        ],
-      ),
-      primaryButtonText: 'تأكيد',
-      secondaryButtonText: 'عودة',
-      onPrimaryPressed: () {
-        if (_selected.isEmpty) {
-          CancelOrderDialogs._showWhatToChange(
-            widget.parentContext,
-            onCanceled: widget.onCanceled,
-          );
-          return;
-        }
-        widget.onConfirm(Set<_CancelChangeOption>.from(_selected));
       },
       onSecondaryPressed: widget.onBack,
     );
@@ -279,30 +256,24 @@ class _WhatToChangeDialogState extends State<_WhatToChangeDialog> {
 class _CancelReasonDialog extends StatefulWidget {
   const _CancelReasonDialog({
     required this.parentContext,
+    required this.reasons,
     required this.onBack,
     required this.onConfirm,
     this.onCanceled,
   });
 
   final BuildContext parentContext;
-  final VoidCallback? onCanceled;
+  final List<CancellationReasonModel> reasons;
+  final ValueChanged<int>? onCanceled;
   final VoidCallback onBack;
-  final ValueChanged<_CancelReasonOption> onConfirm;
+  final ValueChanged<int> onConfirm;
 
   @override
   State<_CancelReasonDialog> createState() => _CancelReasonDialogState();
 }
 
 class _CancelReasonDialogState extends State<_CancelReasonDialog> {
-  _CancelReasonOption? _selected;
-
-  static const _options = [
-    (_CancelReasonOption.foundOtherService, 'وجدت خدمة أخرى'),
-    (_CancelReasonOption.waitedTooLong, 'انتظرت لوقت طويل'),
-    (_CancelReasonOption.noLongerNeedDelivery, 'لم أعد احتاج لتوصيل البضائع'),
-    (_CancelReasonOption.orderedByMistake, 'قمت بالطلب عن طريق الخطأ'),
-    (_CancelReasonOption.couldNotFindDriver, 'لم أستطع إيجاد سائق لطلبي'),
-  ];
+  int? _selectedId;
 
   @override
   Widget build(BuildContext context) {
@@ -312,13 +283,13 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
       contentSpacing: 16,
       content: Column(
         children: [
-          for (var i = 0; i < _options.length; i++) ...[
+          for (var i = 0; i < widget.reasons.length; i++) ...[
             if (i > 0) const SizedBox(height: 8),
             _RadioOptionTile(
-              label: _options[i].$2,
-              value: _options[i].$1,
-              groupValue: _selected,
-              onChanged: (value) => setState(() => _selected = value),
+              label: widget.reasons[i].name,
+              value: widget.reasons[i].id,
+              groupValue: _selectedId,
+              onChanged: (value) => setState(() => _selectedId = value),
             ),
           ],
         ],
@@ -326,14 +297,8 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
       primaryButtonText: 'تأكيد',
       secondaryButtonText: 'عودة',
       onPrimaryPressed: () {
-        final selected = _selected;
-        if (selected == null) {
-          CancelOrderDialogs._showReason(
-            widget.parentContext,
-            onCanceled: widget.onCanceled,
-          );
-          return;
-        }
+        final selected = _selectedId;
+        if (selected == null) return;
         widget.onConfirm(selected);
       },
       onSecondaryPressed: widget.onBack,
@@ -390,59 +355,6 @@ class _ChevronOptionTile extends StatelessWidget {
   }
 }
 
-class _CheckboxOptionTile extends StatelessWidget {
-  const _CheckboxOptionTile({
-    required this.label,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final String label;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.gray50,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: () => onChanged(!value),
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: value ? AppColors.primary500 : AppColors.gray200,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.right,
-                  style: AppTextStyles.arabicRegular16.copyWith(
-                    color: AppColors.gray950,
-                  ),
-                ),
-              ),
-              AppCheckbox(
-                value: value,
-                onChanged: onChanged,
-                size: 18,
-                hitExtent: 28,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RadioOptionTile extends StatelessWidget {
   const _RadioOptionTile({
     required this.label,
@@ -452,14 +364,13 @@ class _RadioOptionTile extends StatelessWidget {
   });
 
   final String label;
-  final _CancelReasonOption value;
-  final _CancelReasonOption? groupValue;
-  final ValueChanged<_CancelReasonOption> onChanged;
-
-  bool get _isSelected => value == groupValue;
+  final int value;
+  final int? groupValue;
+  final ValueChanged<int> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final isSelected = value == groupValue;
     return Material(
       color: AppColors.gray50,
       borderRadius: BorderRadius.circular(12),
@@ -468,11 +379,11 @@ class _RadioOptionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: _isSelected ? AppColors.primary500 : AppColors.gray200,
+              color: isSelected ? AppColors.primary500 : AppColors.gray200,
             ),
           ),
           child: Row(
@@ -482,18 +393,15 @@ class _RadioOptionTile extends StatelessWidget {
                   label,
                   textAlign: TextAlign.right,
                   style: AppTextStyles.arabicRegular16.copyWith(
-                    color: AppColors.gray950,
+                    color: AppColors.primary800,
                   ),
                 ),
               ),
-              AppRadioButton<_CancelReasonOption?>(
+              const SizedBox(width: 8),
+              AppRadioButton<int>(
                 value: value,
-                groupValue: groupValue,
-                onChanged: (selected) {
-                  if (selected != null) onChanged(selected);
-                },
-                size: 18,
-                hitExtent: 28,
+                groupValue: groupValue ?? -1,
+                onChanged: onChanged,
               ),
             ],
           ),

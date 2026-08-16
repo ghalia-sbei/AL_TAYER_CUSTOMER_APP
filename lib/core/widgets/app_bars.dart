@@ -186,6 +186,8 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
     this.onBackPressed,
     this.onChanged,
     this.onSubmitted,
+    this.readOnly = false,
+    this.enabled = true,
     this.height = 56,
     this.topPadding = 16,
   });
@@ -195,6 +197,8 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onBackPressed;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final bool readOnly;
+  final bool enabled;
   final double height;
   final double topPadding;
 
@@ -222,8 +226,10 @@ class AppBarSearchBack extends StatelessWidget implements PreferredSizeWidget {
                   Expanded(
                     child: AppTextField(
                       controller: controller,
-                      onChanged: onChanged,
-                      onSubmitted: onSubmitted,
+                      onChanged: readOnly ? null : onChanged,
+                      onSubmitted: readOnly ? null : onSubmitted,
+                      enabled: enabled,
+                      readOnly: readOnly,
                       textInputAction: TextInputAction.done,
                       showLabel: false,
                       showSupportingText: false,
@@ -385,10 +391,16 @@ class AppBarLogoOnly extends StatelessWidget implements PreferredSizeWidget {
 
 /// 7) Home: left icon + centered logo + right icon
 class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
-  const AppBarHome({super.key, this.onMenuPressed, this.onNotificationPressed});
+  const AppBarHome({
+    super.key,
+    this.onMenuPressed,
+    this.onNotificationPressed,
+    this.unreadNotificationsCount = 0,
+  });
 
   final VoidCallback? onMenuPressed;
   final VoidCallback? onNotificationPressed;
+  final int unreadNotificationsCount;
 
   @override
   Size get preferredSize => const Size.fromHeight(86);
@@ -400,10 +412,28 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
       leading: GestureDetector(
         onTap: onNotificationPressed,
         behavior: HitTestBehavior.opaque,
-        child: const AppBarIcon(
-          assetPath: AppBarIcons.notification,
-          size: 24,
-          colorize: false,
+        child: SizedBox(
+          width: 36,
+          height: 36,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const Align(
+                alignment: Alignment.center,
+                child: AppBarIcon(
+                  assetPath: AppBarIcons.notification,
+                  size: 24,
+                  colorize: false,
+                ),
+              ),
+              if (unreadNotificationsCount > 0)
+                Positioned(
+                  top: 0,
+                  right: 0,
+                  child: _NotificationBadge(count: unreadNotificationsCount),
+                ),
+            ],
+          ),
         ),
       ),
       titleWidget: SvgPicture.asset(
@@ -418,6 +448,34 @@ class AppBarHome extends StatelessWidget implements PreferredSizeWidget {
           assetPath: AppBarIcons.menu,
           size: 24,
           colorize: false,
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationBadge extends StatelessWidget {
+  const _NotificationBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = count > 99 ? '99+' : '$count';
+    return Container(
+      constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.accent500,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: AppColors.white, width: 1.5),
+      ),
+      alignment: Alignment.center,
+      child: Text(
+        label,
+        style: AppTextStyles.arabicBold8.copyWith(
+          color: AppColors.white,
+          height: 1,
         ),
       ),
     );

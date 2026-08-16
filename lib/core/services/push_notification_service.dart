@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
 /// Handles FCM registration and foreground display (Android only).
-/// Backend token upload is intentionally not wired yet.
+/// Token is uploaded on login/signup and when enabling notifications in settings.
 class PushNotificationService {
   PushNotificationService._();
 

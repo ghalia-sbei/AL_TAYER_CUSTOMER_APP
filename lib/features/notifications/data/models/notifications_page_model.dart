@@ -16,6 +16,7 @@ class NotificationsPageModel {
   final List<NotificationItemModel> items;
 
   bool get isEmpty => items.isEmpty;
+  bool get hasMore => currentPage < lastPage;
 
   factory NotificationsPageModel.fromJson(Map<String, dynamic> json) {
     final items = <NotificationItemModel>[];

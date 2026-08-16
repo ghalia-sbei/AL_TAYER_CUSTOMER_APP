@@ -33,6 +33,7 @@ import 'package:al_tayer_customer_app/features/profile/presentation/views/set_em
 import 'package:al_tayer_customer_app/features/profile/presentation/views/set_email_view.dart';
 import 'package:al_tayer_customer_app/features/home/presentation/views/vehicles_guide_view.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/location_form_args.dart';
+import 'package:al_tayer_customer_app/features/locations/presentation/models/my_locations_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/views/add_location_view.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/views/my_locations_view.dart';
@@ -67,7 +68,10 @@ import 'package:al_tayer_customer_app/features/place_order/presentation/views/de
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/driver_notes_view.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/review_order_view.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/views/received_order_view.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/edit_order_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/rate_driver_args.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/rate_driver/rate_driver_cubit.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/edit_order_view.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/rate_driver_view.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/views/tracking_order_view.dart';
@@ -86,6 +90,10 @@ import 'package:go_router/go_router.dart';
 class AppRouter {
   AppRouter._();
 
+  /// TEMP: open Home directly to preview place-order + location screens.
+  /// Set back to `false` (and restore splash initial route) before shipping.
+  static const bool _tempStartAtHome = true;
+
   static final AuthSessionService _authSession = getIt<AuthSessionService>();
 
   static bool _isAuthRoute(String location) {
@@ -96,9 +104,12 @@ class AppRouter {
   }
 
   static final GoRouter router = GoRouter(
-    initialLocation: RoutePaths.splash,
+    initialLocation: _tempStartAtHome ? RoutePaths.home : RoutePaths.splash,
     refreshListenable: _authSession,
     redirect: (context, state) {
+      // TEMP bypass while previewing place-order / location from Home.
+      if (_tempStartAtHome) return null;
+
       final isAuthenticated = _authSession.isAuthenticated;
       final location = state.matchedLocation;
 
@@ -338,8 +349,9 @@ class AppRouter {
         path: RoutePaths.profile,
         name: RouteNames.profile,
         builder: (context, state) {
-          final successMessage =
-              state.extra is String ? state.extra! as String : null;
+          final successMessage = state.extra is String
+              ? state.extra! as String
+              : null;
           return ProfileView(successSnackbarMessage: successMessage);
         },
         routes: [
@@ -423,7 +435,7 @@ class AppRouter {
               state.uri.queryParameters['isChange']?.toLowerCase() == 'true';
           final verifyExisting =
               state.uri.queryParameters['verifyExisting']?.toLowerCase() ==
-                  'true';
+              'true';
           return BlocProvider(
             create: (_) => getIt<SetEmailOtpCubit>()..initialize(),
             child: SetEmailOtpView(
@@ -441,10 +453,15 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.myLocations,
         name: RouteNames.myLocations,
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<MyLocationsCubit>(),
-          child: const MyLocationsView(),
-        ),
+        builder: (context, state) {
+          final args = state.extra is MyLocationsArgs
+              ? state.extra! as MyLocationsArgs
+              : const MyLocationsArgs();
+          return BlocProvider(
+            create: (_) => getIt<MyLocationsCubit>(),
+            child: MyLocationsView(args: args),
+          );
+        },
       ),
       GoRoute(
         path: RoutePaths.addLocation,
@@ -466,10 +483,7 @@ class AppRouter {
           final args = state.extra is SelectLocationArgs
               ? state.extra! as SelectLocationArgs
               : const SelectLocationArgs(searchHint: 'نقطة التعبئة');
-          return BlocProvider(
-            create: (_) => getIt<MyLocationsCubit>(),
-            child: SelectLocationView(args: args),
-          );
+          return SelectLocationView(args: args);
         },
       ),
       GoRoute(
@@ -525,8 +539,8 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.notifications,
         name: RouteNames.notifications,
-        builder: (context, state) => BlocProvider(
-          create: (_) => getIt<NotificationsCubit>(),
+        builder: (context, state) => BlocProvider.value(
+          value: getIt<NotificationsCubit>(),
           child: const NotificationsView(),
         ),
       ),
@@ -632,12 +646,25 @@ class AppRouter {
       GoRoute(
         path: RoutePaths.rateDriver,
         name: RouteNames.rateDriver,
-        builder: (context, state) => const RateDriverView(),
+        builder: (context, state) {
+          final args = state.extra is RateDriverArgs
+              ? state.extra! as RateDriverArgs
+              : const RateDriverArgs(driverId: 0);
+          return BlocProvider(
+            create: (_) => getIt<RateDriverCubit>(param1: args.driverId),
+            child: RateDriverView(args: args),
+          );
+        },
       ),
       GoRoute(
         path: RoutePaths.editOrder,
         name: RouteNames.editOrder,
-        builder: (context, state) => const EditOrderView(),
+        builder: (context, state) {
+          final args = state.extra is EditOrderArgs
+              ? state.extra! as EditOrderArgs
+              : const EditOrderArgs(orderId: 0);
+          return EditOrderView(args: args);
+        },
       ),
     ],
   );

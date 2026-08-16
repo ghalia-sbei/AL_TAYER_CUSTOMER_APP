@@ -1,3 +1,4 @@
+import 'package:al_tayer_customer_app/app/router/route_names.dart';
 import 'package:al_tayer_customer_app/core/constants/app_assets.dart';
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
@@ -8,10 +9,9 @@ import 'package:al_tayer_customer_app/features/notifications/presentation/view_m
 import 'package:al_tayer_customer_app/features/notifications/presentation/widgets/notification_card.dart';
 import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:al_tayer_customer_app/app/router/route_names.dart';
 
 class NotificationsView extends StatefulWidget {
   const NotificationsView({super.key});
@@ -58,6 +58,12 @@ class _NotificationsViewState extends State<NotificationsView> {
           final notifications = state.notifications;
           final promotions = state.promotions;
           final currentItems = isNotificationsTab ? notifications : promotions;
+          final isLoadingMore = isNotificationsTab
+              ? state.isLoadingMoreNotifications
+              : state.isLoadingMorePromotions;
+          final promotionsCount = state.promotionsTotal > 0
+              ? state.promotionsTotal
+              : promotions.length;
 
           return Scaffold(
             backgroundColor: AppColors.gray100,
@@ -65,7 +71,7 @@ class _NotificationsViewState extends State<NotificationsView> {
               title: 'مركز التنبيهات',
               labels: [
                 'الإشعارات (${state.unreadCount})',
-                'العروض (${promotions.length})',
+                'العروض ($promotionsCount)',
               ],
               selectedIndex: _selectedTab,
               onChanged: (index) => setState(() => _selectedTab = index),
@@ -73,13 +79,16 @@ class _NotificationsViewState extends State<NotificationsView> {
               backgroundColor: AppColors.gray50,
             ),
             body: SafeArea(
-              child: state.isLoading && notifications.isEmpty && promotions.isEmpty
+              child: state.isLoading &&
+                      notifications.isEmpty &&
+                      promotions.isEmpty
                   ? const Center(child: CircularProgressIndicator())
                   : currentItems.isEmpty
                   ? _buildEmptyState(isNotificationsTab: isNotificationsTab)
                   : _buildList(
                       items: currentItems,
                       isNotificationsTab: isNotificationsTab,
+                      isLoadingMore: isLoadingMore,
                     ),
             ),
           );
@@ -115,54 +124,82 @@ class _NotificationsViewState extends State<NotificationsView> {
   Widget _buildList({
     required List<NotificationItemModel> items,
     required bool isNotificationsTab,
+    required bool isLoadingMore,
   }) {
-    if (isNotificationsTab) {
-      return ListView.separated(
+    return NotificationListener<ScrollNotification>(
+      onNotification: (scroll) {
+        if (scroll.metrics.pixels < scroll.metrics.maxScrollExtent - 200) {
+          return false;
+        }
+        final cubit = context.read<NotificationsCubit>();
+        if (isNotificationsTab) {
+          cubit.loadMoreNotifications();
+        } else {
+          cubit.loadMorePromotions();
+        }
+        return false;
+      },
+      child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-        itemCount: items.length,
+        itemCount: items.length + (isLoadingMore ? 1 : 0),
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
+          if (index >= items.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            );
+          }
+
           final item = items[index];
+          if (isNotificationsTab) {
+            return NotificationCard(
+              type: NotificationCardType.notification,
+              title: item.title,
+              subtitle: item.body,
+              dateLabel: item.dateLabel,
+              isRead: item.isRead,
+              onTap: () => _onNotificationTap(item),
+            );
+          }
+
           return NotificationCard(
-            type: NotificationCardType.notification,
+            type: NotificationCardType.promotion,
             title: item.title,
             subtitle: item.body,
             dateLabel: item.dateLabel,
+            isRead: item.isRead,
+            discountRateLabel: item.discountRateLabel.isEmpty
+                ? null
+                : item.discountRateLabel,
+            discountCode:
+                item.discountCode.isEmpty ? null : item.discountCode,
+            onCopyCode: item.discountCode.isEmpty
+                ? null
+                : () => _copyCode(item.discountCode),
             onTap: () => _onNotificationTap(item),
           );
         },
-      );
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-      itemCount: items.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (context, index) {
-        final item = items[index];
-        return NotificationCard(
-          type: NotificationCardType.promotion,
-          title: item.title,
-          subtitle: item.body,
-          dateLabel: item.dateLabel,
-          discountRateLabel:
-              item.discountRateLabel.isEmpty ? null : item.discountRateLabel,
-          discountCode: item.discountCode.isEmpty ? null : item.discountCode,
-          onCopyCode: item.discountCode.isEmpty
-              ? null
-              : () => _copyCode(item.discountCode),
-          onTap: () => _onNotificationTap(item),
-        );
-      },
+      ),
     );
   }
 
   void _onNotificationTap(NotificationItemModel item) {
+    if (!item.isRead) {
+      context.read<NotificationsCubit>().markAsRead(item.id);
+    }
+
     final nextScreen = item.payload?.nextScreen ?? '';
     if (nextScreen == 'order_tracking') {
       context.pushNamed(
         RouteNames.trackingOrder,
-        extra: const TrackingOrderArgs(),
+        extra: TrackingOrderArgs(orderId: item.payload?.orderId),
       );
     }
   }

@@ -66,6 +66,8 @@ class ApiEndpoints {
   static const String lookupsNotifications = '/v1/lookups/notifications';
   static const String lookupsNotificationsUnreadCount =
       '/v1/lookups/notifications/unread-count';
+  static String lookupsNotificationRead(int notificationId) =>
+      '/v1/lookups/notifications/$notificationId/read';
   static const String authFcmToken = '/v1/auth/fcm-token';
   static const String authFcmTokenDisabled = '/v1/auth/fcm-token/disabled';
 
@@ -79,6 +81,7 @@ class ApiEndpoints {
   static const String lookupsDeclaredValueBands =
       '/v1/lookups/declared-value-bands';
   static const String lookupsWeightBands = '/v1/lookups/weight-bands';
+  static const String lookupsRatingTags = '/v1/lookups/rating-tags';
   static const String customerPricingEstimate =
       '/v1/customer/pricing/estimate';
   static const String customerCouponsValidate =
@@ -89,6 +92,9 @@ class ApiEndpoints {
   static String customerOrder(int id) => '/v1/customer/orders/$id';
   static String customerOrderCancel(int id) =>
       '/v1/customer/orders/$id/cancel';
+  static String customerOrderTip(int id) => '/v1/customer/orders/$id/tip';
   static String customerOrderShipmentImage(int orderId, int imageId) =>
       '/v1/customer/orders/$orderId/shipment-images/$imageId';
+  static const String lookupsCancellationReasons =
+      '/v1/lookups/cancellation-reasons';
 }

@@ -1,5 +1,6 @@
 class AuthUserModel {
   const AuthUserModel({
+    this.id,
     required this.firstName,
     required this.lastName,
     required this.avatar,
@@ -13,6 +14,9 @@ class AuthUserModel {
     this.passwordLastUpdated,
   });
 
+  /// Numeric customer id used for Reverb `private-App.Models.User.{id}`.
+  /// Must be present on login/profile once the backend exposes it.
+  final int? id;
   final String firstName;
   final String lastName;
   final String avatar;
@@ -92,6 +96,7 @@ class AuthUserModel {
 
   factory AuthUserModel.fromJson(Map<String, dynamic> json) {
     return AuthUserModel(
+      id: _parseId(json['id']),
       firstName: json['first_name'] as String? ?? '',
       lastName: json['last_name'] as String? ?? '',
       avatar: json['avatar'] as String? ?? '',
@@ -104,6 +109,13 @@ class AuthUserModel {
       profileLastUpdated: json['profile_last_updated'] as String?,
       passwordLastUpdated: json['password_last_updated'] as String?,
     );
+  }
+
+  static int? _parseId(dynamic value) {
+    if (value == null) return null;
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse(value.toString());
   }
 
   static bool? _parseBool(dynamic value) {
@@ -142,6 +154,7 @@ class AuthUserModel {
   }
 
   Map<String, dynamic> toJson() => {
+        if (id != null) 'id': id,
         'first_name': firstName,
         'last_name': lastName,
         'avatar': avatar,
@@ -158,6 +171,7 @@ class AuthUserModel {
       };
 
   AuthUserModel copyWith({
+    int? id,
     String? firstName,
     String? lastName,
     String? avatar,
@@ -169,6 +183,7 @@ class AuthUserModel {
     String? birthDate,
     String? profileLastUpdated,
     String? passwordLastUpdated,
+    bool clearId = false,
     bool clearPhoneNumber = false,
     bool clearEmail = false,
     bool clearIsEmailVerified = false,
@@ -179,6 +194,7 @@ class AuthUserModel {
     bool clearPasswordLastUpdated = false,
   }) {
     return AuthUserModel(
+      id: clearId ? null : (id ?? this.id),
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       avatar: clearAvatar ? '' : (avatar ?? this.avatar),
@@ -206,6 +222,7 @@ class AuthUserModel {
   /// [other.avatar] clears the avatar (API returns `null` after delete).
   AuthUserModel mergeProfile(AuthUserModel other) {
     return copyWith(
+      id: other.id ?? id,
       firstName: other.firstName.isNotEmpty ? other.firstName : firstName,
       lastName: other.lastName.isNotEmpty ? other.lastName : lastName,
       avatar: other.avatar,

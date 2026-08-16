@@ -55,3 +55,11 @@ class SelectedLocationResult {
     );
   }
 }
+
+/// Result when leaving the add-location map during the order-stop flow.
+class LocationMapExit {
+  const LocationMapExit({this.confirmed, this.previewAddress});
+
+  final SelectedLocationResult? confirmed;
+  final String? previewAddress;
+}

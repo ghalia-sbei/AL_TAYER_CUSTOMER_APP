@@ -2,9 +2,11 @@ import 'package:al_tayer_customer_app/core/constants/api_endpoints.dart';
 import 'package:al_tayer_customer_app/core/network/api_response_model.dart';
 import 'package:al_tayer_customer_app/core/network/dio_client.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/requests/add_favorite_driver_by_phone_request_model.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/requests/rate_driver_request_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/driver_details_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/driver_rating_item_model.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/favorite_driver_model.dart';
+import 'package:al_tayer_customer_app/features/favorite_drivers/data/models/responses/rating_tag_model.dart';
 import 'package:dio/dio.dart';
 
 abstract class FavoriteDriversRemoteDataSource {
@@ -19,6 +21,10 @@ abstract class FavoriteDriversRemoteDataSource {
   Future<DriverDetailsModel> getDriverDetails(int driverId);
 
   Future<List<DriverRatingItemModel>> getDriverRatings(int driverId);
+
+  Future<List<RatingTagModel>> getRatingTags();
+
+  Future<String> rateDriver(int driverId, RateDriverRequestModel request);
 }
 
 class FavoriteDriversRemoteDataSourceImpl
@@ -112,6 +118,41 @@ class FavoriteDriversRemoteDataSourceImpl
     final list = raw is Map<String, dynamic> ? raw['data'] : null;
     if (list is! List) return const [];
     return _asMapList(list).map(DriverRatingItemModel.fromJson).toList();
+  }
+
+  @override
+  Future<List<RatingTagModel>> getRatingTags() async {
+    final response = await _dio.get(ApiEndpoints.lookupsRatingTags);
+    final data = _ensureSuccessMap(response.data);
+    final raw = data['data'];
+    final list = raw is Map<String, dynamic> ? raw['rating_tags'] : null;
+    if (list is! List) return const [];
+    return _asMapList(list)
+        .map(RatingTagModel.fromJson)
+        .where((tag) => tag.id > 0 && tag.name.isNotEmpty)
+        .toList();
+  }
+
+  @override
+  Future<String> rateDriver(
+    int driverId,
+    RateDriverRequestModel request,
+  ) async {
+    final path = ApiEndpoints.customerDriverRatings(driverId);
+    final response = await _dio.post(path, data: request.toJson());
+    final parsed = ApiResponseModel<void>.fromJson(
+      response.data as Map<String, dynamic>,
+      fromJsonT: (_) {},
+    );
+    if (!parsed.success) {
+      throw DioException(
+        requestOptions: RequestOptions(path: path),
+        message: parsed.message,
+      );
+    }
+    return parsed.message.isNotEmpty
+        ? parsed.message
+        : 'يعطيك العافية! تم إرسال تقييمك.';
   }
 
   List<Map<String, dynamic>> _asMapList(List<dynamic> raw) {

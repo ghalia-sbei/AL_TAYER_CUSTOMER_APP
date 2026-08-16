@@ -142,6 +142,7 @@ class _DriverDetailsViewState extends State<DriverDetailsView> {
                             rating: rating.rating,
                             body: rating.comment,
                             imageUrl: rating.reviewerAvatarUrl,
+                            tags: rating.tags,
                           ),
                         ),
                       ),

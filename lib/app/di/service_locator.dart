@@ -1,5 +1,6 @@
 import 'package:al_tayer_customer_app/core/constants/api_config.dart';
 import 'package:al_tayer_customer_app/core/network/dio_client.dart';
+import 'package:al_tayer_customer_app/core/realtime/reverb_realtime_service.dart';
 import 'package:al_tayer_customer_app/core/services/device_info_service.dart';
 import 'package:al_tayer_customer_app/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:al_tayer_customer_app/features/auth/data/datasources/auth_remote_data_source.dart';
@@ -38,6 +39,11 @@ import 'package:al_tayer_customer_app/features/favorite_drivers/data/datasources
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/repositories/favorite_drivers_repository.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/data/repositories/favorite_drivers_repository_impl.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/driver_details/driver_details_cubit.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/edit_order_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/edit_order/edit_order_cubit.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/rate_driver/rate_driver_cubit.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/view_models/tracking_order/tracking_order_cubit.dart';
 import 'package:al_tayer_customer_app/features/favorite_drivers/presentation/view_models/my_favorite_drivers/my_favorite_drivers_cubit.dart';
 import 'package:al_tayer_customer_app/features/referral/data/datasources/referral_remote_data_source.dart';
 import 'package:al_tayer_customer_app/features/referral/data/repositories/referral_repository.dart';
@@ -102,6 +108,9 @@ Future<void> setupServiceLocator() async {
         deviceInfoService: getIt<DeviceInfoService>(),
         baseUrl: ApiConfig.baseUrl,
       ),
+    )
+    ..registerLazySingleton(
+      () => ReverbRealtimeService(getIt<AuthLocalDataSource>()),
     )
     ..registerLazySingleton<AuthRemoteDataSource>(
       () => AuthRemoteDataSourceImpl(getIt<DioClient>()),
@@ -175,6 +184,9 @@ Future<void> setupServiceLocator() async {
       () => LoginCubit(
         getIt<AuthRepository>(),
         getIt<DeviceInfoService>(),
+        PushNotificationService.instance,
+        getIt<NotificationsRepository>(),
+        getIt<FlutterSecureStorage>(),
       ),
     )
     ..registerFactory(
@@ -200,6 +212,9 @@ Future<void> setupServiceLocator() async {
         getIt<AuthRepository>(),
         getIt<SignUpSessionService>(),
         getIt<DeviceInfoService>(),
+        PushNotificationService.instance,
+        getIt<NotificationsRepository>(),
+        getIt<FlutterSecureStorage>(),
       ),
     )
     ..registerFactory(
@@ -264,10 +279,18 @@ Future<void> setupServiceLocator() async {
         driverId: driverId,
       ),
     )
+    ..registerFactoryParam<RateDriverCubit, int, void>(
+      (driverId, _) => RateDriverCubit(
+        getIt<FavoriteDriversRepository>(),
+        driverId: driverId,
+      ),
+    )
     ..registerLazySingleton(() => ReferralCubit(getIt<ReferralRepository>()))
     ..registerFactory(() => MyWalletCubit(getIt<WalletRepository>()))
     ..registerFactory(() => MyCouponsCubit(getIt<CouponsRepository>()))
-    ..registerFactory(() => NotificationsCubit(getIt<NotificationsRepository>()))
+    ..registerLazySingleton(
+      () => NotificationsCubit(getIt<NotificationsRepository>()),
+    )
     ..registerFactory(
       () => NotificationSettingsCubit(
         getIt<NotificationsRepository>(),
@@ -302,6 +325,22 @@ Future<void> setupServiceLocator() async {
       (orderId, _) => OrderDetailCubit(
         getIt<OrdersRepository>(),
         orderId: orderId,
+      ),
+    )
+    ..registerFactoryParam<TrackingOrderCubit, TrackingOrderArgs, void>(
+      (args, _) => TrackingOrderCubit(
+        ordersRepository: getIt<OrdersRepository>(),
+        authSessionService: getIt<AuthSessionService>(),
+        reverbRealtimeService: getIt<ReverbRealtimeService>(),
+        args: args,
+      ),
+    )
+    ..registerFactoryParam<EditOrderCubit, EditOrderArgs, void>(
+      (args, _) => EditOrderCubit(
+        args: args,
+        ordersRepository: getIt<OrdersRepository>(),
+        placeOrderRepository: getIt<PlaceOrderRepository>(),
+        authSessionService: getIt<AuthSessionService>(),
       ),
     );
 

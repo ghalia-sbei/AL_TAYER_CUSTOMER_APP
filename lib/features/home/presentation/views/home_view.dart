@@ -19,6 +19,7 @@ import 'package:al_tayer_customer_app/features/home/presentation/widgets/time_sh
 import 'package:al_tayer_customer_app/features/home/presentation/widgets/vehicle_card.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
+import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notifications/notifications_cubit.dart';
 import 'package:al_tayer_customer_app/features/place_order/data/models/vehicle_service_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/data/models/stop_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
@@ -67,6 +68,7 @@ class _HomeViewState extends State<HomeView> {
     _cubit.loadVehicleTypes();
     _cubit.loadLookups();
     unawaited(getIt<ReferralCubit>().ensureLoaded());
+    unawaited(getIt<NotificationsCubit>().refreshUnreadCount());
   }
 
   void _hydrateFromCubit() {
@@ -178,6 +180,7 @@ class _HomeViewState extends State<HomeView> {
       (failure) => AppSnackbar.showFailure(context, failure),
       (_) {
         getIt<ReferralCubit>().reset();
+        getIt<NotificationsCubit>().reset();
         context.goNamed(RouteNames.login);
       },
     );
@@ -273,7 +276,10 @@ class _HomeViewState extends State<HomeView> {
       for (final mid in _midStops) mid.toStop('intermediate'),
       if (_dropoff != null) _dropoff!.toStop('dropoff'),
     ];
-    _cubit.setStops(stops);
+    _cubit.setStops(
+      stops,
+      governorateId: _pickup?.governorateId ?? _dropoff?.governorateId,
+    );
   }
 
   List<VehicleAdditionalService> _mapServices(
@@ -366,11 +372,27 @@ class _HomeViewState extends State<HomeView> {
                 unawaited(getIt<ReferralCubit>().ensureLoaded());
               }
             },
-            appBar: AppBarHome(
-              onMenuPressed: () =>
-                  _scaffoldKey.currentState?.openDrawer(),
-              onNotificationPressed: () =>
-                  context.pushNamed(RouteNames.notifications),
+            appBar: PreferredSize(
+              preferredSize: const Size.fromHeight(86),
+              child: BlocBuilder<NotificationsCubit, NotificationsState>(
+                bloc: getIt<NotificationsCubit>(),
+                buildWhen: (previous, current) =>
+                    previous.unreadCount != current.unreadCount,
+                builder: (context, notificationsState) {
+                  return AppBarHome(
+                    unreadNotificationsCount: notificationsState.unreadCount,
+                    onMenuPressed: () =>
+                        _scaffoldKey.currentState?.openDrawer(),
+                    onNotificationPressed: () async {
+                      await context.pushNamed(RouteNames.notifications);
+                      if (!mounted) return;
+                      unawaited(
+                        getIt<NotificationsCubit>().refreshUnreadCount(),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
             body: SafeArea(
               child: SingleChildScrollView(

@@ -23,6 +23,8 @@ class TrackingBottomSheet extends StatelessWidget {
     this.onCancelOrder,
     this.onNeedHelp,
     this.onAddTip,
+    this.onTipSelected,
+    this.onCustomTipPressed,
     this.onRetry,
     this.onCallDriver,
     this.onBookmarkDriver,
@@ -40,6 +42,8 @@ class TrackingBottomSheet extends StatelessWidget {
   final VoidCallback? onCancelOrder;
   final VoidCallback? onNeedHelp;
   final VoidCallback? onAddTip;
+  final ValueChanged<int>? onTipSelected;
+  final VoidCallback? onCustomTipPressed;
   final VoidCallback? onRetry;
   final VoidCallback? onCallDriver;
   final VoidCallback? onBookmarkDriver;
@@ -150,34 +154,6 @@ class TrackingBottomSheet extends StatelessWidget {
 
   List<Widget> _statusExtras() {
     return switch (status) {
-      TrackingOrderStatus.waiting => [
-        const SizedBox(height: 16),
-        const AppTextBox(
-          type: AppTextBoxType.warning,
-          child: Text(
-            'فيك تعدل الطلب لمرة واحدة قبل ما يوصل السائق لنقطة التعبئة',
-          ),
-        ),
-        const SizedBox(height: 16),
-        AppButton(
-          text: 'تعديل الطلب',
-          type: AppButtonType.secondary,
-          size: AppButtonSize.large,
-          isExpanded: true,
-          textStyle: AppTextStyles.arabicBold18,
-          onPressed: onEditOrder,
-        ),
-        const SizedBox(height: 8),
-        AppButton(
-          text: 'إلغاء الطلب',
-          type: AppButtonType.tertiary,
-          size: AppButtonSize.large,
-          isExpanded: true,
-          foregroundColor: AppColors.error500,
-          textStyle: AppTextStyles.arabicBold18,
-          onPressed: onCancelOrder,
-        ),
-      ],
       TrackingOrderStatus.orderRejected => [
         const SizedBox(height: 16),
         const AppTextBox(
@@ -214,7 +190,12 @@ class TrackingBottomSheet extends StatelessWidget {
       ],
       TrackingOrderStatus.searchingForDriver => [
         const SizedBox(height: 16),
-        const AddTipContainer(),
+        AddTipContainer(
+          onTipSelected: (amount) {
+            if (amount != null) onTipSelected?.call(amount);
+          },
+          onCustomPressed: onCustomTipPressed ?? onAddTip,
+        ),
         const SizedBox(height: 16),
         AppButton(
           text: 'تعديل الطلب',
@@ -233,6 +214,24 @@ class TrackingBottomSheet extends StatelessWidget {
           foregroundColor: AppColors.error500,
           textStyle: AppTextStyles.arabicBold18,
           onPressed: onCancelOrder,
+        ),
+      ],
+      TrackingOrderStatus.driverAssigned => [
+        const SizedBox(height: 16),
+        const AppTextBox(
+          type: AppTextBoxType.warning,
+          child: Text(
+            'تم تعيين سائق. للمنطلبات الفورية بيتوجه للاستلام، وللمجدولة بينتظر وقت التنفيذ.',
+          ),
+        ),
+        const SizedBox(height: 16),
+        AppButton(
+          text: 'تحتاج لمساعدة؟',
+          type: AppButtonType.secondary,
+          size: AppButtonSize.large,
+          isExpanded: true,
+          textStyle: AppTextStyles.arabicBold18,
+          onPressed: onNeedHelp,
         ),
       ],
       TrackingOrderStatus.noDriverFound => [
@@ -285,7 +284,7 @@ class TrackingBottomSheet extends StatelessWidget {
           ),
         ],
       ],
-      TrackingOrderStatus.pendingPickup => [
+      TrackingOrderStatus.driverEnRouteToPickup => [
         if (pendingPickupPhase == PendingPickupPhase.onTheWay) ...[
           const SizedBox(height: 16),
           const AppTextBox(
@@ -325,7 +324,7 @@ class TrackingBottomSheet extends StatelessWidget {
           ),
         ],
       ],
-      TrackingOrderStatus.pendingDelivery => [
+      TrackingOrderStatus.outForDelivery => [
         const SizedBox(height: 16),
         AppButton(
           text: 'تحتاج لمساعدة؟',
@@ -356,7 +355,6 @@ class TrackingBottomSheet extends StatelessWidget {
                 size: AppButtonSize.large,
                 isExpanded: true,
                 textStyle: AppTextStyles.arabicBold18,
-
                 onPressed: onReorder,
               ),
             ),

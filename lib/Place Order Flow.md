@@ -222,15 +222,15 @@ Success — 200 · messages.retrieved_successfully
     "subtotal": 100751.49
   },
   "priority": {
-    "items": [
-      { "type": "base_fare", "amount": 40000 },
-      { "type": "distance_fare", "amount": 35392 },
+  "items": [
+    { "type": "base_fare", "amount": 40000 },
+    { "type": "distance_fare", "amount": 35392 },
       { "type": "fuel_fare", "amount": 1139.63 },
-      { "type": "mid_stop_fee", "amount": 0 },
+    { "type": "mid_stop_fee", "amount": 0 },
       { "type": "priority_fee", "amount": 5000 },
       { "type": "multiplier_adjustment", "amount": 26769.86 },
-      { "type": "service", "service_id": 2, "name": "التوصيل من الباب للباب", "quantity": 1, "unit_price": 50, "amount": 50 }
-    ],
+    { "type": "service", "service_id": 2, "name": "التوصيل من الباب للباب", "quantity": 1, "unit_price": 50, "amount": 50 }
+  ],
     "subtotal": 108351.49
   },
   "distance_meters": 5056, "duration_minutes": 12

@@ -14,6 +14,7 @@ class NotificationsState {
     this.promotionsPage = 1,
     this.notificationsHasMore = true,
     this.promotionsHasMore = true,
+    this.notificationsTotal = 0,
     this.promotionsTotal = 0,
     this.isLoadingMoreNotifications = false,
     this.isLoadingMorePromotions = false,
@@ -23,11 +24,15 @@ class NotificationsState {
   final NotificationsStatus status;
   final List<NotificationItemModel> notifications;
   final List<NotificationItemModel> promotions;
+  /// Unread across all notification types (home badge).
   final int unreadCount;
   final int notificationsPage;
   final int promotionsPage;
   final bool notificationsHasMore;
   final bool promotionsHasMore;
+  /// Total normal + system notifications (tab badge; not unread).
+  final int notificationsTotal;
+  /// Total promotion notifications (tab badge; not unread).
   final int promotionsTotal;
   final bool isLoadingMoreNotifications;
   final bool isLoadingMorePromotions;
@@ -44,6 +49,7 @@ class NotificationsState {
     int? promotionsPage,
     bool? notificationsHasMore,
     bool? promotionsHasMore,
+    int? notificationsTotal,
     int? promotionsTotal,
     bool? isLoadingMoreNotifications,
     bool? isLoadingMorePromotions,
@@ -60,6 +66,7 @@ class NotificationsState {
       notificationsHasMore:
           notificationsHasMore ?? this.notificationsHasMore,
       promotionsHasMore: promotionsHasMore ?? this.promotionsHasMore,
+      notificationsTotal: notificationsTotal ?? this.notificationsTotal,
       promotionsTotal: promotionsTotal ?? this.promotionsTotal,
       isLoadingMoreNotifications:
           isLoadingMoreNotifications ?? this.isLoadingMoreNotifications,
@@ -107,6 +114,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
     var promotionsPage = state.promotionsPage;
     var notificationsHasMore = state.notificationsHasMore;
     var promotionsHasMore = state.promotionsHasMore;
+    var notificationsTotal = state.notificationsTotal;
     var promotionsTotal = state.promotionsTotal;
 
     unreadResult.fold(
@@ -120,6 +128,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         notifications = _onlyNormalAndSystem(data.items);
         notificationsPage = data.currentPage;
         notificationsHasMore = data.hasMore;
+        notificationsTotal = data.total;
       },
     );
 
@@ -144,6 +153,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
           promotionsPage: promotionsPage,
           notificationsHasMore: notificationsHasMore,
           promotionsHasMore: promotionsHasMore,
+          notificationsTotal: notificationsTotal,
           promotionsTotal: promotionsTotal,
           errorMessage: failureMessage,
         ),
@@ -161,6 +171,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
         promotionsPage: promotionsPage,
         notificationsHasMore: notificationsHasMore,
         promotionsHasMore: promotionsHasMore,
+        notificationsTotal: notificationsTotal,
         promotionsTotal: promotionsTotal,
         clearError: true,
       ),
@@ -199,6 +210,7 @@ class NotificationsCubit extends Cubit<NotificationsState> {
             ],
             notificationsPage: page.currentPage,
             notificationsHasMore: page.hasMore,
+            notificationsTotal: page.total,
           ),
         );
       },

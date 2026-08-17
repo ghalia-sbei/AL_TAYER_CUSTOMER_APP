@@ -131,7 +131,9 @@ class OrderStopResponseModel {
     return OrderStopResponseModel(
       id: _asInt(json['id']) ?? 0,
       stopType: (json['stop_type'] as String?) ?? '',
-      formattedAddress: json['formatted_address'] as String?,
+      formattedAddress: (json['formatted_address'] as String?) ??
+          (json['address'] as String?) ??
+          (json['label'] as String?),
       contactName: json['contact_name'] as String?,
       contactPhone: json['contact_phone'] as String?,
       additionalDetails: json['additional_details'] as String?,
@@ -181,6 +183,9 @@ class OrderModel {
     this.driverId,
     this.driverName,
     this.driverAvatarUrl,
+    this.driverPhone,
+    this.driverVehicleLabel,
+    this.driverRating,
   });
 
   final int id;
@@ -207,6 +212,9 @@ class OrderModel {
   final int? driverId;
   final String? driverName;
   final String? driverAvatarUrl;
+  final String? driverPhone;
+  final String? driverVehicleLabel;
+  final double? driverRating;
 
   bool get isPriority => deliveryType == 'priority';
   bool get isScheduled => scheduledAt != null && scheduledAt!.isNotEmpty;
@@ -216,12 +224,18 @@ class OrderModel {
 
   String get pickupAddress {
     final pickup = stops.where((s) => s.isPickup).firstOrNull;
-    return pickup?.formattedAddress ?? '';
+    final address = pickup?.formattedAddress?.trim() ?? '';
+    if (address.isNotEmpty) return address;
+    if (stops.isEmpty) return '';
+    return stops.first.formattedAddress?.trim() ?? '';
   }
 
   String get dropoffAddress {
     final dropoff = stops.where((s) => s.isDropoff).firstOrNull;
-    return dropoff?.formattedAddress ?? '';
+    final address = dropoff?.formattedAddress?.trim() ?? '';
+    if (address.isNotEmpty) return address;
+    if (stops.length < 2) return '';
+    return stops.last.formattedAddress?.trim() ?? '';
   }
 
   int get midStopsCount =>
@@ -248,9 +262,26 @@ class OrderModel {
 
     final driverFirst = (driverMap?['first_name'] as String?)?.trim() ?? '';
     final driverLast = (driverMap?['last_name'] as String?)?.trim() ?? '';
-    final driverFullName = [driverFirst, driverLast]
+    final driverComposed = [driverFirst, driverLast]
         .where((p) => p.isNotEmpty)
         .join(' ');
+    final driverFullNameField =
+        (driverMap?['full_name'] as String?)?.trim() ?? '';
+    final driverNameField = (driverMap?['name'] as String?)?.trim() ?? '';
+    final resolvedDriverName = driverFullNameField.isNotEmpty
+        ? driverFullNameField
+        : (driverComposed.isNotEmpty
+            ? driverComposed
+            : (driverNameField.isNotEmpty ? driverNameField : null));
+
+    final driverVehicleRaw = driverMap?['vehicle_type'];
+    String? driverVehicleLabel;
+    if (driverVehicleRaw is String && driverVehicleRaw.trim().isNotEmpty) {
+      driverVehicleLabel = driverVehicleRaw.trim();
+    } else if (driverVehicleRaw is Map) {
+      final name = (driverVehicleRaw['name'] as String?)?.trim();
+      if (name != null && name.isNotEmpty) driverVehicleLabel = name;
+    }
 
     return OrderModel(
       id: _asInt(json['id']) ?? 0,
@@ -281,10 +312,13 @@ class OrderModel {
       cancelReason: json['cancel_reason'] as String?,
       cancelDescription: json['cancel_description'] as String?,
       driverId: _asInt(driverMap?['id']) ?? _asInt(json['driver_id']),
-      driverName: driverFullName.isNotEmpty
-          ? driverFullName
-          : (driverMap?['name'] as String?),
-      driverAvatarUrl: driverMap?['avatar'] as String?,
+      driverName: resolvedDriverName,
+      driverAvatarUrl: (driverMap?['avatar_url'] as String?) ??
+          (driverMap?['avatar'] as String?),
+      driverPhone: (driverMap?['driver_number'] as String?)?.trim() ??
+          (driverMap?['phone'] as String?)?.trim(),
+      driverVehicleLabel: driverVehicleLabel,
+      driverRating: _asDouble(driverMap?['average_rating']),
     );
   }
 
@@ -292,6 +326,13 @@ class OrderModel {
     if (v is int) return v;
     if (v is num) return v.toInt();
     if (v is String) return int.tryParse(v);
+    return null;
+  }
+
+  static double? _asDouble(dynamic v) {
+    if (v is double) return v;
+    if (v is num) return v.toDouble();
+    if (v is String) return double.tryParse(v);
     return null;
   }
 

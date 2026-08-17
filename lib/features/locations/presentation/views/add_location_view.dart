@@ -50,7 +50,8 @@ class _AddLocationViewState extends State<AddLocationView> {
   var _sheetExpanded = false;
   var _saveAddress = false;
 
-  bool get _useFixedPin => widget.args.isOrderStop;
+  /// Fixed center pin: user pans the map under the pin (same UX as place-order).
+  bool get _useFixedPin => true;
   bool get _lockSearch => widget.args.lockSearch;
 
   @override

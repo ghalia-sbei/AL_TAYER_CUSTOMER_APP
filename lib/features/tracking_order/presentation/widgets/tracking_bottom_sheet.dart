@@ -19,6 +19,10 @@ class TrackingBottomSheet extends StatelessWidget {
     required this.onToggleMode,
     this.canceledReason = CanceledReason.userCanceled,
     this.pendingPickupPhase = PendingPickupPhase.onTheWay,
+    this.driverName,
+    this.driverAvatarUrl,
+    this.driverVehicleLabel,
+    this.driverRating,
     this.onEditOrder,
     this.onCancelOrder,
     this.onNeedHelp,
@@ -38,6 +42,10 @@ class TrackingBottomSheet extends StatelessWidget {
   final VoidCallback onToggleMode;
   final CanceledReason canceledReason;
   final PendingPickupPhase pendingPickupPhase;
+  final String? driverName;
+  final String? driverAvatarUrl;
+  final String? driverVehicleLabel;
+  final double? driverRating;
   final VoidCallback? onEditOrder;
   final VoidCallback? onCancelOrder;
   final VoidCallback? onNeedHelp;
@@ -135,13 +143,20 @@ class TrackingBottomSheet extends StatelessWidget {
     if (!status.showsDriverCard) return const [];
 
     final isCompleted = status == TrackingOrderStatus.completed;
+    final name = (driverName ?? '').trim().isEmpty
+        ? 'السائق'
+        : driverName!.trim();
+    final vehicle = (driverVehicleLabel ?? '').trim();
+    final vehicleLabel =
+        vehicle.isEmpty ? 'سائق' : (vehicle.startsWith('سائق') ? vehicle : 'سائق $vehicle');
 
     return [
       const SizedBox(height: 12),
       OrderDriverCard(
-        vehicleLabel: isCompleted
-            ? 'سائق فان سبعة أقدام'
-            : 'سائق فان سعة كبيرة',
+        name: name,
+        imageUrl: driverAvatarUrl,
+        vehicleLabel: vehicleLabel,
+        rating: driverRating,
         action: isCompleted
             ? OrderDriverCardAction.bookmark
             : OrderDriverCardAction.call,

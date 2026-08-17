@@ -14,6 +14,9 @@ import 'package:flutter/foundation.dart';
 ///
 /// Wire frames put a **JSON string** in `data`; we double-decode that string
 /// into the flat payload objects documented by the backend.
+///
+/// Use [retain]/[release] so leaving a screen does not tear down a shared
+/// connection that another listener may still need.
 class ReverbRealtimeService {
   ReverbRealtimeService(this._localDataSource);
 
@@ -34,6 +37,7 @@ class ReverbRealtimeService {
       StreamController<OrderDriverCancelledRetryingEvent>.broadcast();
 
   int? _subscribedCustomerId;
+  int _retainCount = 0;
   bool _disposed = false;
 
   Stream<DriverLocationUpdatedEvent> get driverLocationUpdates =>
@@ -47,6 +51,21 @@ class ReverbRealtimeService {
   Stream<OrderDriverCancelledRetryingEvent> get driverCancelledRetrying =>
       _driverCancelledRetryingController.stream;
 
+  /// Keeps the shared socket alive while at least one screen is listening.
+  Future<void> retain(int customerId) async {
+    if (_disposed) return;
+    _retainCount++;
+    await subscribeToCustomerChannel(customerId);
+  }
+
+  /// Drops one retain. Disconnects only when no retainers remain.
+  Future<void> release() async {
+    if (_retainCount > 0) _retainCount--;
+    if (_retainCount == 0) {
+      await unsubscribe();
+    }
+  }
+
   Future<void> subscribeToCustomerChannel(int customerId) async {
     if (_disposed) return;
     if (_subscribedCustomerId == customerId &&
@@ -55,7 +74,7 @@ class ReverbRealtimeService {
       return;
     }
 
-    await unsubscribe();
+    await unsubscribe(clearRetain: false);
     if (_disposed) return;
 
     final token = await _localDataSource.getAccessToken();
@@ -114,6 +133,7 @@ class ReverbRealtimeService {
           .listen(_onDriverCancelledRetryingEvent),
     ]);
 
+    debugPrint('Reverb: connecting to $channelName');
     await client.connect();
   }
 
@@ -137,6 +157,10 @@ class ReverbRealtimeService {
     try {
       final parsed = OrderStatusChangedEvent.fromJson(map);
       if (parsed.orderId <= 0 || parsed.status.isEmpty) return;
+      debugPrint(
+        'Reverb: order.status.changed order=${parsed.orderId} '
+        'status=${parsed.status}',
+      );
       if (!_statusController.isClosed) {
         _statusController.add(parsed);
       }
@@ -192,7 +216,9 @@ class ReverbRealtimeService {
     return null;
   }
 
-  Future<void> unsubscribe() async {
+  Future<void> unsubscribe({bool clearRetain = true}) async {
+    if (clearRetain) _retainCount = 0;
+
     for (final sub in _eventSubs) {
       await sub.cancel();
     }

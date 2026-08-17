@@ -331,6 +331,7 @@ Future<void> setupServiceLocator() async {
       (args, _) => TrackingOrderCubit(
         ordersRepository: getIt<OrdersRepository>(),
         authSessionService: getIt<AuthSessionService>(),
+        customerProfileService: getIt<CustomerProfileService>(),
         reverbRealtimeService: getIt<ReverbRealtimeService>(),
         args: args,
       ),

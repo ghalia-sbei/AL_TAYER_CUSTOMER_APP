@@ -90,10 +90,6 @@ import 'package:go_router/go_router.dart';
 class AppRouter {
   AppRouter._();
 
-  /// TEMP: open Home directly to preview place-order + location screens.
-  /// Set back to `false` (and restore splash initial route) before shipping.
-  static const bool _tempStartAtHome = true;
-
   static final AuthSessionService _authSession = getIt<AuthSessionService>();
 
   static bool _isAuthRoute(String location) {
@@ -104,12 +100,9 @@ class AppRouter {
   }
 
   static final GoRouter router = GoRouter(
-    initialLocation: _tempStartAtHome ? RoutePaths.home : RoutePaths.splash,
+    initialLocation: RoutePaths.splash,
     refreshListenable: _authSession,
     redirect: (context, state) {
-      // TEMP bypass while previewing place-order / location from Home.
-      if (_tempStartAtHome) return null;
-
       final isAuthenticated = _authSession.isAuthenticated;
       final location = state.matchedLocation;
 
@@ -237,6 +230,12 @@ class AppRouter {
         return RoutePaths.login;
       }
       if (!isAuthenticated && location == RoutePaths.trackingOrder) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.editOrder) {
+        return RoutePaths.login;
+      }
+      if (!isAuthenticated && location == RoutePaths.rateDriver) {
         return RoutePaths.login;
       }
 

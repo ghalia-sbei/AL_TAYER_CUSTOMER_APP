@@ -20,6 +20,8 @@ class CustomDialog extends StatelessWidget {
     this.secondaryBorderColor,
     this.textAlign = TextAlign.right,
     this.contentSpacing = 8,
+    this.closeOnPrimary = true,
+    this.closeOnSecondary = true,
   });
 
   final String title;
@@ -35,6 +37,8 @@ class CustomDialog extends StatelessWidget {
   final Color? secondaryBorderColor;
   final TextAlign textAlign;
   final double contentSpacing;
+  final bool closeOnPrimary;
+  final bool closeOnSecondary;
 
   static const double _buttonHeight = 36;
   static const double _buttonRadius = 8;
@@ -124,7 +128,7 @@ class CustomDialog extends StatelessWidget {
                       horizontalPadding: _buttonHorizontalPadding,
                       textStyle: AppTextStyles.arabicBold16,
                       onPressed: () {
-                        Navigator.of(context).pop();
+                        if (closeOnPrimary) Navigator.of(context).pop();
                         onPrimaryPressed?.call();
                       },
                     ),
@@ -144,7 +148,7 @@ class CustomDialog extends StatelessWidget {
                       foregroundColor: secondaryForegroundColor,
                       borderColor: secondaryBorderColor,
                       onPressed: () {
-                        Navigator.of(context).pop();
+                        if (closeOnSecondary) Navigator.of(context).pop();
                         onSecondaryPressed?.call();
                       },
                     ),

@@ -6,7 +6,7 @@ import 'package:al_tayer_customer_app/core/widgets/app_radio_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-enum OrderPaymentMethod { mtnCash, electronic, wallet, cash }
+enum OrderPaymentMethod { electronic, wallet, cash }
 
 class CashCollectionPoint {
   const CashCollectionPoint({
@@ -37,33 +37,11 @@ class OrderPaymentMethodSheetResult {
 class OrderPaymentMethodSheet extends StatefulWidget {
   const OrderPaymentMethodSheet({
     super.key,
-    this.initialMethod = OrderPaymentMethod.mtnCash,
+    this.initialMethod = OrderPaymentMethod.cash,
     this.initialCashPointId,
-    this.walletBalanceLabel = '422.2 ل.س',
-    this.cashPoints = defaultCashPoints,
+    this.walletBalanceLabel = '0 ل.س',
+    this.cashPoints = const [],
   });
-
-  static const defaultCashPoints = [
-    CashCollectionPoint(
-      id: 'pickup',
-      title: 'البناء البديل، شارع الثورة، دمشق',
-      subtitle: 'الطابق: 2، رقم الهاتف: 0999 999 999، الاسم: محمد',
-      iconAsset: AppAssets.pointsPickUpIcon,
-    ),
-    CashCollectionPoint(
-      id: 'mid',
-      title: 'برج الاتصالات، دمشق',
-      subtitle:
-          'رقم الشقة: 12، الطابق: 5، معلم: مقابل الحديقة، رقم الهاتف: 0999 999 999، الاسم: أحمد',
-      iconAsset: AppAssets.pointsMidStopIcon,
-    ),
-    CashCollectionPoint(
-      id: 'dropoff',
-      title: 'مدينة الشباب، كفرسوسة، دمشق',
-      subtitle: 'رقم الهاتف: 0999 999 999',
-      iconAsset: AppAssets.pointsDropOffIcon,
-    ),
-  ];
 
   final OrderPaymentMethod initialMethod;
   final String? initialCashPointId;
@@ -72,10 +50,10 @@ class OrderPaymentMethodSheet extends StatefulWidget {
 
   static Future<OrderPaymentMethodSheetResult?> show(
     BuildContext context, {
-    OrderPaymentMethod initialMethod = OrderPaymentMethod.mtnCash,
+    OrderPaymentMethod initialMethod = OrderPaymentMethod.cash,
     String? initialCashPointId,
-    String walletBalanceLabel = '422.2 ل.س',
-    List<CashCollectionPoint>? cashPoints,
+    String walletBalanceLabel = '0 ل.س',
+    List<CashCollectionPoint> cashPoints = const [],
   }) {
     return showModalBottomSheet<OrderPaymentMethodSheetResult>(
       context: context,
@@ -88,15 +66,13 @@ class OrderPaymentMethodSheet extends StatefulWidget {
         initialMethod: initialMethod,
         initialCashPointId: initialCashPointId,
         walletBalanceLabel: walletBalanceLabel,
-        cashPoints: cashPoints ?? defaultCashPoints,
+        cashPoints: cashPoints,
       ),
     );
   }
 
   static String labelFor(OrderPaymentMethod method) {
     switch (method) {
-      case OrderPaymentMethod.mtnCash:
-        return 'كاش MTN';
       case OrderPaymentMethod.electronic:
         return 'الدفع الالكتروني';
       case OrderPaymentMethod.wallet:
@@ -121,9 +97,13 @@ class _OrderPaymentMethodSheetState extends State<OrderPaymentMethodSheet> {
     super.initState();
     _selected = widget.initialMethod;
     _cashExpanded = _selected == OrderPaymentMethod.cash;
-    _selectedCashPointId =
-        widget.initialCashPointId ??
-        (widget.cashPoints.isNotEmpty ? widget.cashPoints[1].id : null);
+    final points = widget.cashPoints;
+    final initialId = widget.initialCashPointId;
+    final hasInitial =
+        initialId != null && points.any((p) => p.id == initialId);
+    _selectedCashPointId = hasInitial
+        ? initialId
+        : (points.isNotEmpty ? points.last.id : null);
   }
 
   void _selectMethod(OrderPaymentMethod method) {
@@ -172,14 +152,6 @@ class _OrderPaymentMethodSheetState extends State<OrderPaymentMethodSheet> {
               child: SingleChildScrollView(
                 child: Column(
                   children: [
-                    _PaymentMethodRow(
-                      title: 'كاش MTN',
-                      subtitle: 'لا تحتاج سوى لرقم هاتفك',
-                      iconAsset: AppAssets.mtnIcon,
-                      isSelected: _selected == OrderPaymentMethod.mtnCash,
-                      onTap: () => _selectMethod(OrderPaymentMethod.mtnCash),
-                    ),
-                    const SizedBox(height: 12),
                     _PaymentMethodRow(
                       title: 'الدفع الالكتروني',
                       subtitle: 'بطاقة الائتمان أو الخصم الفوري',

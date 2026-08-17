@@ -7,6 +7,31 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 enum AmountFieldState { initial, typing, filled, error }
 
+/// Accepts Western + Arabic-Indic digits and normalizes to ASCII 0-9.
+class _DigitsOnlyFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final buffer = StringBuffer();
+    for (final unit in newValue.text.runes) {
+      if (unit >= 0x30 && unit <= 0x39) {
+        buffer.writeCharCode(unit);
+      } else if (unit >= 0x0660 && unit <= 0x0669) {
+        buffer.writeCharCode(0x30 + (unit - 0x0660));
+      } else if (unit >= 0x06F0 && unit <= 0x06F9) {
+        buffer.writeCharCode(0x30 + (unit - 0x06F0));
+      }
+    }
+    final text = buffer.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
 class AmountField extends StatefulWidget {
   const AmountField({
     super.key,
@@ -61,7 +86,9 @@ class _AmountFieldState extends State<AmountField> {
     super.dispose();
   }
 
-  void _rebuild() => setState(() {});
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
 
   void _openKeyboard() {
     _focusNode.requestFocus();
@@ -72,7 +99,8 @@ class _AmountFieldState extends State<AmountField> {
   Widget build(BuildContext context) {
     final current = state;
     final isError = current == AmountFieldState.error;
-    final isInitial = current == AmountFieldState.initial;
+    final isEmpty = widget.controller.text.trim().isEmpty;
+    final showPlaceholder = isEmpty && !_focusNode.hasFocus;
     final valueColor = isError ? AppColors.error500 : AppColors.primary800;
     final underlineColor = isError ? AppColors.error500 : AppColors.gray200;
     final underlineThickness = isError ? 2.0 : 1.0;
@@ -92,149 +120,102 @@ class _AmountFieldState extends State<AmountField> {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _openKeyboard,
-            child: isInitial
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      IgnorePointer(
-                        child: SvgPicture.asset(
-                          AppAssets.locationCardPenIcon,
-                          width: 18,
-                          height: 18,
-                          fit: BoxFit.contain,
-                          colorFilter: const ColorFilter.mode(
-                            AppColors.gray400,
-                            BlendMode.srcIn,
-                          ),
-                        ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (showPlaceholder) ...[
+                  IgnorePointer(
+                    child: SvgPicture.asset(
+                      AppAssets.locationCardPenIcon,
+                      width: 18,
+                      height: 18,
+                      fit: BoxFit.contain,
+                      colorFilter: const ColorFilter.mode(
+                        AppColors.gray400,
+                        BlendMode.srcIn,
                       ),
-                      const SizedBox(width: 6),
-                      IntrinsicWidth(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ] else ...[
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 7),
+                    child: Text(
+                      widget.currencyLabel,
+                      style: AppTextStyles.arabicBold32.copyWith(
+                        color: valueColor,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 72,
+                    maxWidth: 200,
+                  ),
+                  child: IntrinsicWidth(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Stack(
+                          alignment: Alignment.center,
                           children: [
-                            Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                IgnorePointer(
-                                  child: Text(
-                                    widget.placeholder,
-                                    style: AppTextStyles.arabicBold32.copyWith(
-                                      color: AppColors.gray400,
-                                      height: 1,
-                                    ),
+                            if (showPlaceholder)
+                              IgnorePointer(
+                                child: Text(
+                                  widget.placeholder,
+                                  style: AppTextStyles.arabicBold32.copyWith(
+                                    color: AppColors.gray400,
+                                    height: 1,
                                   ),
                                 ),
-                                // Invisible field over placeholder for typing/focus.
-                                SizedBox(
-                                  width: 72,
-                                  child: TextField(
-                                    controller: widget.controller,
-                                    focusNode: _focusNode,
-                                    keyboardType: TextInputType.number,
-                                    textAlign: TextAlign.right,
-                                    textDirection: TextDirection.ltr,
-                                    cursorColor: AppColors.primary500,
-                                    cursorWidth: 2,
-                                    showCursor: false,
-                                    style: AppTextStyles.arabicBold28.copyWith(
-                                      color: AppColors.transparent,
-                                      height: 1,
-                                    ),
-                                    inputFormatters: [
-                                      FilteringTextInputFormatter.digitsOnly,
-                                      LengthLimitingTextInputFormatter(8),
-                                    ],
-                                    decoration: const InputDecoration(
-                                      isDense: true,
-                                      border: InputBorder.none,
-                                      contentPadding: EdgeInsets.zero,
-                                      isCollapsed: true,
-                                    ),
-                                    onTap: _openKeyboard,
-                                    onChanged: widget.onChanged,
-                                  ),
-                                ),
+                              ),
+                            TextField(
+                              controller: widget.controller,
+                              focusNode: _focusNode,
+                              keyboardType: TextInputType.number,
+                              textAlign: TextAlign.center,
+                              textDirection: TextDirection.ltr,
+                              cursorColor: AppColors.primary500,
+                              cursorWidth: 2,
+                              showCursor: !showPlaceholder,
+                              style: AppTextStyles.arabicBold32.copyWith(
+                                color: showPlaceholder
+                                    ? AppColors.transparent
+                                    : valueColor,
+                                height: 1,
+                              ),
+                              inputFormatters: [
+                                _DigitsOnlyFormatter(),
+                                LengthLimitingTextInputFormatter(8),
                               ],
-                            ),
-                            const SizedBox(height: 6),
-                            Divider(
-                              height: underlineThickness,
-                              thickness: underlineThickness,
-                              color: underlineColor,
+                              decoration: const InputDecoration(
+                                isDense: true,
+                                border: InputBorder.none,
+                                contentPadding: EdgeInsets.zero,
+                                isCollapsed: true,
+                              ),
+                              onTap: _openKeyboard,
+                              onChanged: widget.onChanged,
                             ),
                           ],
                         ),
-                      ),
-                    ],
-                  )
-                : Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 7),
-                          child: Text(
-                            widget.currencyLabel,
-                            style: AppTextStyles.arabicBold32.copyWith(
-                              color: valueColor,
-                              height: 1,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 24,
-                            maxWidth: 200,
-                          ),
-                          child: IntrinsicWidth(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                TextField(
-                                  controller: widget.controller,
-                                  focusNode: _focusNode,
-                                  keyboardType: TextInputType.number,
-                                  textAlign: TextAlign.right,
-                                  textDirection: TextDirection.ltr,
-                                  cursorColor: AppColors.primary500,
-                                  cursorWidth: 2,
-                                  style: AppTextStyles.arabicBold32.copyWith(
-                                    color: valueColor,
-                                    height: 1,
-                                  ),
-                                  inputFormatters: [
-                                    FilteringTextInputFormatter.digitsOnly,
-                                    LengthLimitingTextInputFormatter(8),
-                                  ],
-                                  decoration: const InputDecoration(
-                                    isDense: true,
-                                    border: InputBorder.none,
-                                    contentPadding: EdgeInsets.zero,
-                                    isCollapsed: true,
-                                  ),
-                                  onTap: _openKeyboard,
-                                  onChanged: widget.onChanged,
-                                ),
-                                const SizedBox(height: 6),
-                                Divider(
-                                  height: underlineThickness,
-                                  thickness: underlineThickness,
-                                  color: underlineColor,
-                                ),
-                              ],
-                            ),
-                          ),
+                        const SizedBox(height: 6),
+                        Divider(
+                          height: underlineThickness,
+                          thickness: underlineThickness,
+                          color: underlineColor,
                         ),
                       ],
                     ),
                   ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

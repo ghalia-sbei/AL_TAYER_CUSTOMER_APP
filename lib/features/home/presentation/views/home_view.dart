@@ -20,11 +20,15 @@ import 'package:al_tayer_customer_app/features/home/presentation/widgets/vehicle
 import 'package:al_tayer_customer_app/features/locations/presentation/models/select_location_args.dart';
 import 'package:al_tayer_customer_app/features/locations/presentation/models/selected_location_result.dart';
 import 'package:al_tayer_customer_app/features/notifications/presentation/view_models/notifications/notifications_cubit.dart';
+import 'package:al_tayer_customer_app/features/orders/data/models/order_model.dart';
+import 'package:al_tayer_customer_app/features/orders/data/repositories/orders_repository.dart';
+import 'package:al_tayer_customer_app/features/orders/presentation/widgets/my_order_card.dart';
 import 'package:al_tayer_customer_app/features/place_order/data/models/vehicle_service_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/data/models/stop_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
 import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_cubit.dart';
 import 'package:al_tayer_customer_app/features/referral/presentation/view_models/referral/referral_state.dart';
+import 'package:al_tayer_customer_app/features/tracking_order/presentation/models/tracking_order_args.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -43,11 +47,14 @@ class _HomeViewState extends State<HomeView> {
   final AuthRepository _authRepository = getIt<AuthRepository>();
   final CustomerProfileService _customerProfileService =
       getIt<CustomerProfileService>();
+  final PageController _activeOrdersController = PageController();
   bool _isLoggingOut = false;
   PointsCardState _pointsCardState = PointsCardState.defaultState;
   String? _scheduledDateLabel;
   String? _scheduledTimeLabel;
   late bool _showActiveOrder;
+  var _activeOrderIndex = 0;
+  List<OrderModel> _activeOrders = const [];
   bool _isOpeningOrderType = false;
   SelectedLocationResult? _pickup;
   SelectedLocationResult? _dropoff;
@@ -64,11 +71,92 @@ class _HomeViewState extends State<HomeView> {
   void initState() {
     super.initState();
     _showActiveOrder = widget.args.showActiveOrder;
-    _hydrateFromCubit();
+    final createdOrder = _cubit.state.createdOrder;
+    if (_showActiveOrder && createdOrder != null) {
+      _activeOrders = [createdOrder];
+      // Clear the place-order draft so PointsCard is ready for a new order.
+      _cubit.reset();
+    } else {
+      _hydrateFromCubit();
+    }
     _cubit.loadVehicleTypes();
     _cubit.loadLookups();
     unawaited(getIt<ReferralCubit>().ensureLoaded());
     unawaited(getIt<NotificationsCubit>().refreshUnreadCount());
+    unawaited(_loadActiveOrders());
+  }
+
+  @override
+  void dispose() {
+    _activeOrdersController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadActiveOrders() async {
+    final repo = getIt<OrdersRepository>();
+    final result = await repo.listOrders(
+      tab: 'all',
+      page: 1,
+      perPage: 20,
+    );
+    if (!mounted) return;
+
+    final candidates = <OrderModel>[];
+    final seenIds = <int>{};
+
+    void consider(OrderModel order) {
+      if (!_isActiveHomeOrder(order.status)) return;
+      if (!seenIds.add(order.id)) return;
+      candidates.add(order);
+    }
+
+    for (final order in _activeOrders) {
+      consider(order);
+    }
+
+    result.fold(
+      (_) {},
+      (page) {
+        for (final order in page.orders) {
+          consider(order);
+        }
+      },
+    );
+
+    // Detail GET is customer-scoped: skip any order the user cannot access.
+    final verified = <OrderModel>[];
+    for (final order in candidates) {
+      final detail = await repo.getOrder(order.id);
+      if (!mounted) return;
+      detail.fold(
+        (_) {},
+        (full) {
+          if (_isActiveHomeOrder(full.status)) {
+            verified.add(full);
+          }
+        },
+      );
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _activeOrders = verified;
+      _showActiveOrder = verified.isNotEmpty;
+      if (_activeOrderIndex >= _activeOrders.length) {
+        _activeOrderIndex = 0;
+      }
+    });
+  }
+
+  static bool _isActiveHomeOrder(String status) {
+    switch (status.trim().toLowerCase()) {
+      case 'completed':
+      case 'cancelled':
+      case 'canceled':
+        return false;
+      default:
+        return true;
+    }
   }
 
   void _hydrateFromCubit() {
@@ -96,7 +184,101 @@ class _HomeViewState extends State<HomeView> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.args.showActiveOrder != widget.args.showActiveOrder) {
       _showActiveOrder = widget.args.showActiveOrder;
+      final createdOrder = _cubit.state.createdOrder;
+      if (_showActiveOrder && createdOrder != null && _activeOrders.isEmpty) {
+        _activeOrders = [createdOrder];
+      }
     }
+  }
+
+  void _openActiveOrder(OrderModel order) {
+    context.pushNamed(
+      RouteNames.trackingOrder,
+      extra: TrackingOrderArgs(
+        orderId: order.id,
+        status: TrackingOrderStatusX.fromApiStatus(order.status),
+      ),
+    );
+  }
+
+  Widget _buildActiveOrdersSection() {
+    if (!_showActiveOrder || _activeOrders.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'جارية الآن',
+          style: AppTextStyles.arabicBold22.copyWith(
+            color: AppColors.gray950,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 200,
+          child: PageView.builder(
+            controller: _activeOrdersController,
+            itemCount: _activeOrders.length,
+            onPageChanged: (index) {
+              setState(() => _activeOrderIndex = index);
+            },
+            itemBuilder: (context, index) {
+              final order = _activeOrders[index];
+              final status =
+                  TrackingOrderStatusX.fromApiStatus(order.status);
+              final pickupAddress = order.pickupAddress;
+              final dropoffAddress = order.dropoffAddress;
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: MyOrderCard(
+                  type: MyOrderCardType.forHome,
+                  pickupTitle: 'نقطة التعبئة',
+                  pickupSubtitle:
+                      pickupAddress.isNotEmpty ? pickupAddress : '—',
+                  deliveryTitle: 'نقطة التسليم الأخيرة',
+                  deliverySubtitle:
+                      dropoffAddress.isNotEmpty ? dropoffAddress : '—',
+                  midStopsCount:
+                      order.midStopsCount > 0 ? order.midStopsCount : null,
+                  priceLabel: order.financial?.finalPriceLabel ?? '',
+                  vehicleLabel: order.vehicleName.isNotEmpty
+                      ? order.vehicleName
+                      : 'مركبة',
+                  vehicleIconAsset: _vehicleIconAsset(order.vehicleName),
+                  progressBarState: status.progressBarState,
+                  onTap: () => _openActiveOrder(order),
+                ),
+              );
+            },
+          ),
+        ),
+        if (_activeOrders.length > 1) ...[
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < _activeOrders.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: i == _activeOrderIndex ? 18 : 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: i == _activeOrderIndex
+                        ? AppColors.primary500
+                        : AppColors.gray200,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+        const SizedBox(height: 20),
+      ],
+    );
   }
 
   String _formatDate(DateTime date) {
@@ -403,6 +585,7 @@ class _HomeViewState extends State<HomeView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    _buildActiveOrdersSection(),
                     PointsCard(
                       state: _pointsCardState,
                       locationsLocked: _locationsLocked,

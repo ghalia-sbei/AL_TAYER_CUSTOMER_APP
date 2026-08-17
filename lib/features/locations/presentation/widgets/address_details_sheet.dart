@@ -6,6 +6,7 @@ import 'package:al_tayer_customer_app/core/widgets/app_phone_text_field.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_text_field.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_toggle.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class AddressDetailsSheet extends StatefulWidget {
@@ -108,6 +109,10 @@ class _AddressDetailsSheetState extends State<AddressDetailsSheet> {
           showSupportingText: false,
           hintText: 'رقم الطابق أو رقم المبنى',
           width: double.infinity,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.digitsOnly,
+          ],
         ),
         const SizedBox(height: 10),
         AppPhoneTextField(

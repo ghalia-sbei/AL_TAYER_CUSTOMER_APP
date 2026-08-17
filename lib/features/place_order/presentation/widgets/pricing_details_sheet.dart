@@ -17,10 +17,13 @@ class PricingDetailsSheet extends StatelessWidget {
     required this.lineItems,
     required this.isExpanded,
     required this.onExpandedChanged,
+    this.originalTotalLabel,
     this.onReviewPressed,
   });
 
   final String totalLabel;
+  /// When set (e.g. after coupon), shown struck-through before [totalLabel].
+  final String? originalTotalLabel;
   final List<PricingLineItem> lineItems;
   final bool isExpanded;
   final ValueChanged<bool> onExpandedChanged;
@@ -28,11 +31,38 @@ class PricingDetailsSheet extends StatelessWidget {
 
   void _setExpanded(bool value) => onExpandedChanged(value);
 
+  Widget _totalAmount() {
+    final newStyle = AppTextStyles.arabicBold18.copyWith(
+      color: AppColors.accent500,
+    );
+    final oldStyle = AppTextStyles.arabicRegular14.copyWith(
+      color: AppColors.gray400,
+      decoration: TextDecoration.lineThrough,
+      decorationColor: AppColors.gray400,
+    );
+
+    final original = originalTotalLabel?.trim();
+    if (original == null || original.isEmpty || original == totalLabel) {
+      return Text(totalLabel, style: newStyle);
+    }
+
+    // RTL: first child is on the right — show new price, then struck-out old.
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(totalLabel, style: newStyle),
+        const SizedBox(width: 8),
+        Text(original, style: oldStyle),
+      ],
+    );
+  }
+
   Widget _priceRow({
     required String label,
     required String amount,
     required Color amountColor,
     bool isTotal = false,
+    Widget? amountWidget,
   }) {
     final labelStyle = AppTextStyles.arabicRegular14.copyWith(
       color: AppColors.gray700,
@@ -47,7 +77,7 @@ class PricingDetailsSheet extends StatelessWidget {
           child: Text(label, textAlign: TextAlign.right, style: labelStyle),
         ),
         const SizedBox(width: 12),
-        Text(amount, style: amountStyle),
+        amountWidget ?? Text(amount, style: amountStyle),
       ],
     );
   }
@@ -112,12 +142,7 @@ class PricingDetailsSheet extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        totalLabel,
-                        style: AppTextStyles.arabicBold18.copyWith(
-                          color: AppColors.accent500,
-                        ),
-                      ),
+                      _totalAmount(),
                     ],
                   )
                 else ...[
@@ -145,6 +170,7 @@ class PricingDetailsSheet extends StatelessWidget {
                     amount: totalLabel,
                     amountColor: AppColors.accent500,
                     isTotal: true,
+                    amountWidget: _totalAmount(),
                   ),
                   const SizedBox(height: 10),
                   Text.rich(

@@ -5,6 +5,7 @@ import 'package:al_tayer_customer_app/core/widgets/app_bars.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_snackbar.dart';
 import 'package:al_tayer_customer_app/core/widgets/app_toggle.dart';
 import 'package:al_tayer_customer_app/app/router/route_names.dart';
+import 'package:al_tayer_customer_app/features/place_order/data/models/stop_model.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/view_models/place_order/place_order_cubit.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/widgets/contact_number_sheet.dart';
 import 'package:al_tayer_customer_app/features/place_order/presentation/widgets/custom_tile.dart';
@@ -49,36 +50,77 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
     _cubit.setContactPhone(result);
   }
 
+  List<CashCollectionPoint> _cashPointsFromStops(List<OrderStopModel> stops) {
+    return [
+      for (var i = 0; i < stops.length; i++)
+        CashCollectionPoint(
+          id: '$i',
+          title: _stopTitle(stops[i]),
+          subtitle: _stopSubtitle(stops[i]),
+          iconAsset: stops[i].isPickup
+              ? AppAssets.pointsPickUpIcon
+              : stops[i].isDropoff
+              ? AppAssets.pointsDropOffIcon
+              : AppAssets.pointsMidStopIcon,
+        ),
+    ];
+  }
+
+  String _stopTitle(OrderStopModel stop) {
+    final address = stop.displayAddress.trim();
+    if (address.isNotEmpty) return address;
+    if (stop.isPickup) return 'نقطة التعبئة';
+    if (stop.isDropoff) return 'نقطة التسليم';
+    return 'نقطة توقف متوسطة';
+  }
+
+  String _stopSubtitle(OrderStopModel stop) {
+    return [
+      if ((stop.contactName?.trim().isNotEmpty ?? false))
+        'الاسم: ${stop.contactName!.trim()}',
+      if ((stop.contactPhone?.trim().isNotEmpty ?? false))
+        'رقم الهاتف: ${stop.contactPhone!.trim()}',
+      if ((stop.additionalDetails?.trim().isNotEmpty ?? false))
+        stop.additionalDetails!.trim(),
+    ].join('، ');
+  }
+
   Future<void> _openPaymentMethodSheet(PlaceOrderState state) async {
     final paymentMethod = switch (state.paymentMethod) {
       'wallet' => OrderPaymentMethod.wallet,
       'cash' => OrderPaymentMethod.cash,
-      'mtn' => OrderPaymentMethod.mtnCash,
       'credit_card' => OrderPaymentMethod.electronic,
-      _ => OrderPaymentMethod.mtnCash,
+      _ => OrderPaymentMethod.cash,
     };
 
     final walletBalance = state.walletBalance;
-    final currency = state.walletCurrency == 'SYP' ? 'ل.س' : state.walletCurrency;
+    final currency = state.walletCurrency == 'SYP'
+        ? 'ل.س'
+        : state.walletCurrency;
     final balanceLabel = '${_formatAmount(walletBalance)} $currency';
+    final cashPoints = _cashPointsFromStops(state.stops);
+    final initialCashPointId = state.cashCollectionStopIndex?.toString();
 
     final result = await OrderPaymentMethodSheet.show(
       context,
       initialMethod: paymentMethod,
+      initialCashPointId: initialCashPointId,
       walletBalanceLabel: balanceLabel,
+      cashPoints: cashPoints,
     );
     if (!mounted || result == null) return;
 
     final method = switch (result.method) {
       OrderPaymentMethod.wallet => 'wallet',
       OrderPaymentMethod.cash => 'cash',
-      OrderPaymentMethod.mtnCash => 'mtn',
       OrderPaymentMethod.electronic => 'credit_card',
     };
     _cubit.setPaymentMethod(method);
-    if (result.cashPointId != null) {
-      final idx = int.tryParse(result.cashPointId!);
-      _cubit.setCashCollectionStopIndex(idx);
+    if (result.method == OrderPaymentMethod.cash &&
+        result.cashPointId != null) {
+      _cubit.setCashCollectionStopIndex(int.tryParse(result.cashPointId!));
+    } else {
+      _cubit.setCashCollectionStopIndex(null);
     }
   }
 
@@ -86,9 +128,8 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
     return switch (state.paymentMethod) {
       'wallet' => 'المحفظة',
       'cash' => 'الدفع النقدي',
-      'mtn' => 'كاش MTN',
       'credit_card' => 'الدفع الالكتروني',
-      _ => 'كاش MTN',
+      _ => 'الدفع النقدي',
     };
   }
 
@@ -124,15 +165,22 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
       },
       builder: (context, state) {
         final estimate = state.activeEstimate;
-        final lineItems = estimate?.items
-                .map((e) => PricingLineItem(
-                      label: e.label,
-                      amountLabel: e.amountLabel,
-                    ))
+        final lineItems =
+            estimate?.items
+                .map(
+                  (e) => PricingLineItem(
+                    label: e.label,
+                    amountLabel: e.amountLabel,
+                  ),
+                )
                 .toList() ??
             [];
 
         final totalLabel = state.orderTotalLabel;
+        final hasCouponDiscount =
+            state.coupon != null && (state.coupon!.discountAmount > 0);
+        final originalTotalLabel =
+            hasCouponDiscount ? estimate?.subtotalLabel : null;
 
         return Directionality(
           textDirection: TextDirection.rtl,
@@ -163,8 +211,9 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
                           : 'اذا عندك اي تعليمات خاصة حطها هون',
                       iconAsset: AppAssets.customTileDocumentIcon,
                       onTap: () async {
-                        final note = await context
-                            .pushNamed<String>(RouteNames.driverNotes);
+                        final note = await context.pushNamed<String>(
+                          RouteNames.driverNotes,
+                        );
                         if (!mounted || note == null) return;
                         _cubit.setDriverNotes(note);
                       },
@@ -183,10 +232,9 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
                       title: 'السائقين المفضلين أولاً',
                       iconAsset: AppAssets.customTilePersonsIcon,
                       trailing: CustomTileTrailing.toggle,
-                      toggleState:
-                          state.assignmentStrategy == 'favorites_first'
-                              ? AppToggleState.active
-                              : AppToggleState.inactive,
+                      toggleState: state.assignmentStrategy == 'favorites_first'
+                          ? AppToggleState.active
+                          : AppToggleState.inactive,
                       onToggleChanged: (value) {
                         _cubit.setAssignmentStrategy(
                           value ? 'favorites_first' : 'standard',
@@ -206,8 +254,9 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
                       subtitle: state.couponCode ?? '',
                       iconAsset: AppAssets.customTileTagIcon,
                       onTap: () async {
-                        final code = await context
-                            .pushNamed<String>(RouteNames.addCoupon);
+                        final code = await context.pushNamed<String>(
+                          RouteNames.addCoupon,
+                        );
                         if (!mounted || code == null || code.isEmpty) return;
                         _cubit.validateCoupon(code);
                       },
@@ -228,6 +277,7 @@ class _MoreDetailsViewState extends State<MoreDetailsView> {
                   bottom: 0,
                   child: PricingDetailsSheet(
                     totalLabel: totalLabel,
+                    originalTotalLabel: originalTotalLabel,
                     lineItems: lineItems,
                     isExpanded: _sheetExpanded,
                     onExpandedChanged: (value) {

@@ -14,7 +14,7 @@ class OrderDriverCard extends StatelessWidget {
     this.name = 'أحمد الهلالي',
     this.vehicleLabel = 'سائق فان سبعة أقدام',
     this.vehicleIconAsset = AppAssets.vehicleSchoolBusIcon,
-    this.rating = 4.2,
+    this.rating,
     this.imageUrl,
     this.action = OrderDriverCardAction.call,
     this.onCallPressed,
@@ -24,7 +24,7 @@ class OrderDriverCard extends StatelessWidget {
   final String name;
   final String vehicleLabel;
   final String vehicleIconAsset;
-  final double rating;
+  final double? rating;
   final String? imageUrl;
   final OrderDriverCardAction action;
   final VoidCallback? onCallPressed;
@@ -66,8 +66,10 @@ class OrderDriverCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      _RatingBadge(rating: rating),
+                      if (rating != null) ...[
+                        const SizedBox(width: 8),
+                        _RatingBadge(rating: rating!),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 4),

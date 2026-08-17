@@ -15,7 +15,7 @@ class AuthUserModel {
   });
 
   /// Numeric customer id used for Reverb `private-App.Models.User.{id}`.
-  /// Must be present on login/profile once the backend exposes it.
+  /// Returned on login as `user.id` and persisted in the local session.
   final int? id;
   final String firstName;
   final String lastName;

@@ -64,13 +64,16 @@ class _NotificationsViewState extends State<NotificationsView> {
           final promotionsCount = state.promotionsTotal > 0
               ? state.promotionsTotal
               : promotions.length;
+          final notificationsCount = state.notificationsTotal > 0
+              ? state.notificationsTotal
+              : notifications.length;
 
           return Scaffold(
             backgroundColor: AppColors.gray100,
             appBar: AppBarTitleTabsBack(
               title: 'مركز التنبيهات',
               labels: [
-                'الإشعارات (${state.unreadCount})',
+                'الإشعارات ($notificationsCount)',
                 'العروض ($promotionsCount)',
               ],
               selectedIndex: _selectedTab,

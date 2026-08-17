@@ -18,12 +18,12 @@ class ReviewOrderView extends StatelessWidget {
   PlaceOrderCubit get _cubit => getIt<PlaceOrderCubit>();
 
   String _paymentMethodLabel(String method) => switch (method) {
-        'wallet' => 'المحفظة',
-        'cash' => 'الدفع النقدي',
-        'mtn' => 'كاش MTN',
-        'credit_card' => 'الدفع الالكتروني',
-        _ => method,
-      };
+    'wallet' => 'المحفظة',
+    'cash' => 'الدفع النقدي',
+    'mtn' => 'كاش MTN',
+    'credit_card' => 'الدفع الالكتروني',
+    _ => method,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +66,7 @@ class ReviewOrderView extends StatelessWidget {
           if (state.selectedServiceQuantities.isNotEmpty)
             (
               'خدمات إضافية',
-              '${state.selectedServiceQuantities.length} خدمة إضافية'
+              '${state.selectedServiceQuantities.length} خدمة إضافية',
             ),
           ('عدد الحزم', '${state.packageCount} حزمة'),
           ('نوع الطلب', state.isPriority ? 'أولوية' : 'عادي'),
@@ -104,17 +104,22 @@ class ReviewOrderView extends StatelessWidget {
                           children: [
                             for (var i = 0; i < stops.length; i++)
                               _StopRow(
-                                title: stops[i].formattedAddress ?? stops[i].stopType,
-                                subtitle: [
-                                  stops[i].contactName,
-                                  stops[i].contactPhone,
-                                  stops[i].additionalDetails,
-                                ].where((s) => s != null && s.isNotEmpty).join(' - '),
+                                title:
+                                    stops[i].formattedAddress ??
+                                    stops[i].stopType,
+                                subtitle:
+                                    [
+                                          stops[i].contactName,
+                                          stops[i].contactPhone,
+                                          stops[i].additionalDetails,
+                                        ]
+                                        .where((s) => s != null && s.isNotEmpty)
+                                        .join(' - '),
                                 iconAsset: stops[i].isPickup
                                     ? AppAssets.pointsPickUpIcon
                                     : stops[i].isDropoff
-                                        ? AppAssets.pointsDropOffIcon
-                                        : AppAssets.pointsMidStopIcon,
+                                    ? AppAssets.pointsDropOffIcon
+                                    : AppAssets.pointsMidStopIcon,
                                 showConnectorAbove: i > 0,
                                 showConnectorBelow: i < stops.length - 1,
                               ),
@@ -190,7 +195,15 @@ class ReviewOrderView extends StatelessWidget {
                       textStyle: AppTextStyles.arabicBold18,
                       onPressed: state.isSubmitting
                           ? null
-                          : () => _cubit.placeOrder(),
+                          : () async {
+                              if (!state.hasEnoughWalletBalance) {
+                                await context.pushNamed(RouteNames.myWallet);
+                                if (!context.mounted) return;
+                                await _cubit.loadWalletBalance();
+                                return;
+                              }
+                              await _cubit.placeOrder();
+                            },
                     ),
                   ),
                 ),

@@ -26,9 +26,16 @@ class AuthSessionService extends ChangeNotifier {
     String? phoneNumber,
     String? email,
   }) async {
-    final user = response.user.copyWith(
-      phoneNumber: phoneNumber ?? _currentUser?.phoneNumber,
-      email: email ?? _currentUser?.email,
+    // Refresh/profile-shaped payloads may omit `id`; never drop the session id.
+    final previous = _currentUser;
+    final merged = previous == null
+        ? response.user
+        : previous.mergeProfile(response.user);
+    final user = merged.copyWith(
+      id: response.user.id ?? previous?.id ?? merged.id,
+      phoneNumber:
+          phoneNumber ?? response.user.phoneNumber ?? previous?.phoneNumber,
+      email: email ?? response.user.email ?? previous?.email,
     );
 
     await Future.wait([

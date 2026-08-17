@@ -77,11 +77,17 @@ class WalletCard extends StatelessWidget {
                                   color: AppColors.primary50,
                                 ),
                               ),
-                              Text(
-                                balanceLabel,
-                                textAlign: TextAlign.right,
-                                style: AppTextStyles.arabicBold32.copyWith(
-                                  color: AppColors.white,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerRight,
+                                child: Text(
+                                  balanceLabel,
+                                  textAlign: TextAlign.right,
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: AppTextStyles.arabicBold32.copyWith(
+                                    color: AppColors.white,
+                                  ),
                                 ),
                               ),
                             ],

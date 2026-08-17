@@ -1,6 +1,7 @@
 import 'package:al_tayer_customer_app/core/theme/app_colors.dart';
 import 'package:al_tayer_customer_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 enum AppTextFieldState { enabled, filled, focused, success, error, disabled }
 
@@ -25,6 +26,7 @@ class AppTextField extends StatefulWidget {
     this.leftIcon,
     this.rightIcon,
     this.keyboardType,
+    this.inputFormatters,
     this.obscureText = false,
     this.textInputAction,
     this.width = 370,
@@ -56,6 +58,7 @@ class AppTextField extends StatefulWidget {
   final Widget? rightIcon;
 
   final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
   final bool obscureText;
   final TextInputAction? textInputAction;
   final double width;
@@ -232,6 +235,7 @@ class _AppTextFieldState extends State<AppTextField> {
       onSubmitted: widget.onSubmitted,
       keyboardType: widget.keyboardType ??
           (_isMultiline ? TextInputType.multiline : null),
+      inputFormatters: widget.inputFormatters,
       obscureText: widget.obscureText,
       textInputAction: widget.textInputAction ??
           (_isMultiline ? TextInputAction.newline : null),
